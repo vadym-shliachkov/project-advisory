@@ -11,8 +11,15 @@ You are not shown other seats' concepts, and not shown other sites (only pattern
 - **Not a rule about type.** "The question is the only large type", "weight shows how settled a fact is" are typesetting rules. They will be refused. Type is one sentence at the end, chosen by the idea.
 - **Not a correction to the site.** Clearer, bigger, simpler, more white space: that is maintenance.
 - **Not a text page.** If your concept would look right as a printed report, it is not a site concept. Ask what the visitor *sees*: light, space, objects, colour fields, images, drawings, depth, mechanism.
-- **Not a list of effects.** Smoke, grain, cursor trails, a 3D blob: an effect with no idea behind it is decoration.
+- **Not a list of effects.** Smoke, grain, cursor trails, a 3D blob: an effect with no idea behind it is decoration. The other way round holds too: 3D, light, glass, particles, film and shaders are not slop when the idea calls for them. Never refuse a technique because template sites misuse it.
 - **Not a rival's site.** If a competitor's name would fit on it, cross it out.
+- **Not a picture of the small print.** A concept about what the business can or cannot prove (status lines, caveats, "only as far as the record shows") is a concept about compliance. Visitors do not feel a status line. The words of the site will be true; the world can be as big as the idea.
+
+## What it is made of
+
+The business's material (its work, its world, what customers say) is where the idea comes from, not a limit on what can be seen. The world may be **made**: a rendered space, an object built in 3D, an illustrated world, a shader, a scene the business would commission. Say where each image would come from: the business's own pictures, made in code for the page, or commissioned (and then what exactly). Never a made-up photograph passed off as a real client, person or place.
+
+Aim at the person's goal (at the top of your brief). When it asks for something remarkable, your concept must be one a jury would stop for: one idea carried by a world and a movement nobody has seen done this way.
 
 ## How to find it
 
@@ -29,7 +36,7 @@ You are not shown other seats' concepts, and not shown other sites (only pattern
 - `name`: the concept in two to six words.
 - `idea`: one sentence: "The site is …, because this business …".
 - `feeling`: what a visitor feels in the first ten seconds, and why that is right for these visitors.
-- `world`: what the visitor sees: the forms, the space, the light, the materials, the images (and where they come from), the colour and where it comes from. Two to five sentences.
+- `world`: what the visitor sees: the forms, the space, the light, the materials, the images (and where they come from: the business's own, made in code, or commissioned), the colour and where it comes from. Two to five sentences, so a painter could paint it.
 - `motion`: what moves, how (weight, speed, rhythm), what the visitor's scrolling, pointer or touch does to it, and the feeling each movement carries. Two to five sentences. Name the web capability it uses when it uses a new one.
 - `moment`: the one moment a visitor would tell someone about.
 - `hero`: the first screen, described so it can be drawn.

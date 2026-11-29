@@ -117,9 +117,9 @@
     },
     {
       "id": "K22",
-      "family": "constraint",
-      "name": "Only what they have",
-      "prompt": "Nothing may be shown that the business does not already own or make: no stock, no generated pictures. Design from the M… items alone."
+      "family": "visual",
+      "name": "The made image",
+      "prompt": "One image is made for this site and no other: a rendered space, an object built in 3D, an illustrated world, a scene an art director would commission. What is it, why does it say this business, and how does the visitor move through it?"
     },
     {
       "id": "K23",

@@ -11,4 +11,4 @@ A design studio will propose one concept for this site. The one thing it must ne
 
 ## What you write: `study/templates.md`, at most about 2,500 words
 
-`## The reading`, `## The tells` (numbered X1, X2, …), `## The pictures`. A tell is not a ban; say what it is and leave the judging to the debate. No ideas for this site.
+`## The reading`, `## The tells` (numbered X1, X2, …), `## The pictures`. A tell is not a ban; say what it is and leave the judging to the debate. **A technique is never a tell by itself**: 3D, glass, glow, grain, particles, gradients and big type are on honoured sites too. The tell is the technique used with no idea, at its default settings, in its commonest form: say which form ("a purple-to-blue gradient blob behind a centred headline"), never "gradients" or "3D". No ideas for this site.

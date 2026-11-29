@@ -1,0 +1,30 @@
+# Your turn: score the sketches
+
+The debate is over. Every concept still standing was built as a **sketch** (the first screen of the new site and what the first scroll does to it) and **filmed** as a visitor meets it: the moments after it loads, frames while it scrolls (some caught mid-movement), a 390-pixel phone, and the version for a visitor who asked for less motion. Each film folder has the pictures and a `film.json` with what the film measured and found broken.
+
+Now you score them **as an awards jury would**, from what you see. The judge picks the best scored.
+
+## How to look
+
+For each sketch: **look at every picture of its film first**, before you read its concept. Say what you saw, as if nobody had told you the idea. Then read the concept, and open the sketch's code where the film leaves you unsure what moves. Read `film.json`: what it found broken counts.
+
+- **The critic** scores as a jury member who has seen the honoured, rival and template sites: is it new, is it one idea, is the craft at the level of what wins now, is it a copy or a template?
+- **The visitor's voice** scores as the people who come to this site: does it stop them, do they understand what the business does and that it is for them, can they get where they want, on a phone?
+
+## The scores (1 to 10 each)
+
+- `design`: the first ten seconds, composition, the world, type, colour, the quality of the motion.
+- `usability`: finding what one came for, the phone, less motion, anything broken in the film.
+- `creativity`: one idea carried somewhere no site of this kind has gone.
+- `content`: does it say what this business is, in its words, truly.
+- `goal` (only when the person set a goal, at the top of your brief): how far it reaches it.
+
+Score what the sketch shows, not what its concept promises. Use the whole scale: a 5 is an ordinary site of the trade, an 8 is one a jury would shortlist, a 10 is a site of the day. Do not give every sketch the same scores.
+
+## What you write: `view-critic.json` or `view-visitor.json`
+
+For every sketch: `concept`, the scores, `saw` (what you saw in the film, before reading the concept: two to four sentences), `best` (the strongest thing in it), `worst` (what most holds it back).
+
+```json
+{ "scores": [ { "concept": "C3", "design": 7, "usability": 6, "creativity": 8, "content": 6, "goal": 7, "saw": "…", "best": "…", "worst": "…" } ] }
+```

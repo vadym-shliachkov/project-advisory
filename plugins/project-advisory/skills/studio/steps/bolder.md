@@ -6,7 +6,8 @@ Every concept is now on the table. Before anyone attacks one, you **build on eac
 - **Take away what is not the idea.** What in it came from habit (a row of cards, a carousel, a decoration)? What is it without that?
 - **Make it more this business's.** What in the studies (the material, what customers say) belongs in it and was not used?
 - **Make it more felt.** Where could the motion carry more emotion, the world more atmosphere, the moment more surprise?
-- **Remove the caution.** What is it holding back from? Take that step, as far as the business could still feed it and a visitor could still use it.
+- **Remove the caution.** What is it holding back from? Take that step, as far as a visitor could still use it. Images can be made or commissioned for the site: a concept that stayed small because the business "has no pictures" can grow.
+- **Reach the goal.** When the person set one (at the top of your brief), take each concept as far towards it as the idea allows.
 
 Do **not** attach an effect, a technique or a second signature moment: building on a concept by adding what other sites do is how it becomes a collection. Further means more single-minded, not more decorated. Never make a concept into a rule about type.
 

@@ -10,7 +10,7 @@ For each concept, say in a few sentences:
 - Would anything get in their way: finding what they came for, getting in touch, on a phone, on the tenth visit, for someone who asked for less motion?
 - `strongest` (round one): what in it would move them most.
 
-Read each concept with the form another seat took it further (`bolder.json`). Never count it against a concept that it is bold or unusual: visitors remember the sites that are. Count it against a concept only when it costs them something.
+Read each concept with the form another seat took it further (`bolder.json`). Never count it against a concept that it is bold or unusual: visitors remember the sites that are. Count it against a concept only when it costs them something. A wrong word or claim costs them little once it is corrected: say what to correct, and judge the experience.
 
 Flags, any that apply: `no-feeling`, `not-this-business`, `gets-in-the-way`, `type-only`.
 

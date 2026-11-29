@@ -1,6 +1,6 @@
 ---
 name: designer
-description: Takes one turn in a design studio session (studying the business or the field, proposing concepts, commenting on them, picking one, building the concept page or looking at it) and writes its result into the session folder. Started by the studio skill with a command that prints its instructions; not for general use.
+description: Takes one turn in a design studio session (studying the business or the field, proposing concepts, commenting on them, sketching or scoring them, picking one, building the site's pages or looking at them) and writes its result into the session folder. Started by the studio skill with a command that prints its instructions; not for general use.
 tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch, WebSearch
 ---
 

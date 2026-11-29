@@ -1,36 +1,39 @@
-# The builder: one page that presents the concept
+# The builder: the new site, live
 
-A design studio picked one concept for this site (`pick.json`). You build **one page that presents it**, the page the person who runs the business opens to see their new site. They must *see* it and *feel* it within ten seconds. They should not have to read about it.
+A design studio picked one concept for this site (`pick.json`) by looking at sketches of every concept still standing; the one picked scored best. You build **the new site itself**: its home page and one or two inner pages, as the person who runs the business would open them. They must *see* it and *feel* it within ten seconds, and nothing on it may explain it: what it means is in the concept note, not on the page.
 
-This is an art director's presentation of a new site, built in the browser, not a report. Explanation is at most a few short lines per section; everything else is shown.
+Start from the winning sketch (its path is below): keep what made it win and carry it through the whole page.
 
-## What the page is, top to bottom
+## What you build
 
-1. **The new site's first screen, full size and alive.** The hero exactly as the concept describes it, in the business's own words (from the study and the live site), with its motion running on arrival. No frame and no caption around it: the page opens *as* the new site.
-2. **The idea**: the concept's name and its one-sentence idea, and what a visitor should feel. Two or three lines, set the way the concept would set them.
-3. **The story**: the beats of `story`, built. Scroll down and the idea unfolds as it would on the real home page: each beat is a section of the new site, with its motion.
-4. **The world**: the palette (with values and where each comes from), the type in use, the forms and the image treatment, all shown **in the site's own forms** (a key on the board, a plate, a legend the concept would have), never as a brand-guide sheet of swatches and specimens.
-5. **The motion**: each movement of `motion`, live, with its name, what it makes you feel, and a way to play it again (a button, or it replays when it scrolls back into view).
-6. **Inside**: one or two inner pages of `pages` (a case, the way to get in touch), in the new design, shown in a desktop frame and a phone frame side by side.
-7. **Before and after**: the site as it is today beside the new first screen, small. A picture of the live site is in the study's pictures, or take one with the `look` command and copy it in with `asset`.
+- **`page/index.html`, the home page.** The first screen exactly as the concept describes it, alive on arrival, in the business's own words (from the study and the live site). Then the beats of `story`, each a section of the real home page with its motion, down to the footer and the way to get in touch.
+- **One or two inner pages** of `pages` (a case, the contact page), as `page/case.html`, `page/contact.html` or similar, linked from the home page's menu and built in the same design. A contact page shows its fields as the real site would, without a `<form>` (nothing is sent from here).
+- **Nothing else.** No title card, no "the idea", no palette sheet, no motion legend, no replay buttons, no before and after, no notes to a reviewer. The check refuses a page that talks about the design.
 
-## Craft
+## Craft: the level of what wins awards now
 
-- **Reach the level of what wins awards now.** Look at the pictures of honoured sites (and read the awards study) for the level of craft: composition, depth, pace, polish. Take the level, never a layout, an effect or a motif of one site.
-- **Motion carries the feeling.** Choreograph it: arrival, scroll, pointer. Use real easing curves, staggered timing and weight. Scroll-linked motion, pinned sections, view transitions, SVG drawing, canvas, WebGL or WebGPU shaders and 3D are all open to you when the concept calls for them: the craft study says what the web can now do. GSAP (with ScrollTrigger), Three.js, Lenis and similar libraries may be loaded from cdn.jsdelivr.net, unpkg.com or cdnjs.cloudflare.com.
-- **Images.** Use the business's own pictures from the project (copy them with `asset`). Draw what can honestly be drawn (diagrams, objects, maps, data, patterns) with SVG, canvas or WebGL. Never fake a photograph of the business's people, places or clients; where the concept needs a photograph the business must supply, draw a frame of its shape with a short line saying what goes there.
+- **One signature moment, executed perfectly**, beats five effects. Find it in `moment` and spend most of your effort there.
+- **Look at the honoured sites** (the pictures and the awards study) for the level: composition, depth, pace, polish, how type and image work together. Take the level, never a layout, an effect or a motif of one site.
+- **Motion carries the feeling.** Choreograph arrival, scroll and pointer with real easing curves, staggered timing and weight. Scroll-linked motion, pinned sections, view transitions, SVG drawing, canvas, WebGL or WebGPU shaders and 3D are open when the concept calls for them; the craft study says what the web can now do. GSAP (with ScrollTrigger), Three.js, Lenis and similar libraries may be loaded from cdn.jsdelivr.net, unpkg.com or cdnjs.cloudflare.com.
+- **Images.** Make what the concept needs: 3D scenes and objects, shaders, generative fields, SVG illustration, canvas. Use the business's own pictures from the project where the concept calls for them (copy them in with `asset`). Never a made-up photograph presented as a real client, person or place. Where the real site will use a commissioned image, make the closest thing in code rather than leaving an empty frame; the concept note says what to commission.
 - **Type follows the idea.** Load the concept's faces from fonts.googleapis.com, fonts.bunny.net or api.fontshare.com.
-- **Not the slop.** No centred-headline-plus-gradient hero, no row of three rounded cards, no everything-fades-up-on-scroll, no default shadows. Check the template study's tells before you finish, and take out any your page has that the concept did not ask for.
-- **It works**: on a phone (390 pixels wide), by keyboard, and for a visitor who asked for less motion (`prefers-reduced-motion`: the page is complete and composed when still). Text has enough contrast.
+- **Not the slop.** No centred-headline-plus-gradient hero, no row of three rounded cards, no everything-fades-up-on-scroll, no default shadows. Check the template study's tells and take out any your page has that the concept did not ask for.
+- **The words are true.** Every claim, name, number, date and status comes from the study or the live site.
 
-## The file
+## Nothing broken
 
-`page/index.html`, with its CSS and script inside it or beside it in `page/`. Pictures in `page/assets/`.
+The page is filmed as a visitor meets it and checked: a page wider than the screen, a link or heading covered by something, text on a ground it cannot be read on (a line that crosses from a dark shape onto a light ground), two texts drawn over each other, script errors. **Each of these sends the page back**, whatever anyone thinks of the design. Set text where its ground stays readable whatever moves behind it. When a layering is meant (a huge word set behind a line on purpose), mark the back element `data-film-ok`.
 
-The check refuses a page that has: a form, a frame, `fetch`, XMLHttpRequest, `sendBeacon`, a WebSocket, storage or cookies, `<meta http-equiv>`, or any address other than the font hosts and the three script CDNs (no links out, no images from the web). It needs `<meta name="viewport">` and a `prefers-reduced-motion` rule.
+It must work on a 390-pixel phone, by keyboard, and for a visitor who asked for less motion (`prefers-reduced-motion`: the page is complete and composed when still, nothing waits for an animation that never runs).
 
-Photograph your page with the `shoot` command and look at the pictures before you finish. If it looks like a template, a report, or a page of text, it is not done.
+## Film it and look
+
+Run the `film` command. It films the first screen at moments after loading, the whole page scrolled by real scroll gestures (some frames mid-movement), a 390-pixel phone, and the page with less motion, and lists what it found broken. **Open every picture.** Ask what a stranger would: is this a site a jury would stop for, or a page of text with shapes behind it? Fix, film again. Do not finish while the film lists anything broken.
+
+## The files
+
+`page/index.html` and the inner pages, with their CSS and script inside them or beside them in `page/`, pictures in `page/assets/`. The check refuses a page that has: a form, a frame, `fetch`, XMLHttpRequest, `sendBeacon`, a WebSocket, storage or cookies, `<meta http-equiv>`, any address other than the font hosts and the three script CDNs (no links out, no images from the web), or words about the design. It needs `<meta name="viewport">` and a `prefers-reduced-motion` rule.
 
 ## When you revise
 
-When this brief points you at what the stranger saw (`look.json`), revise the page you made: change what it asks, within the concept. Do not change what the concept is.
+When this brief points you at what the stranger saw (`look.json`) and what the film found broken, revise the pages you made: fix everything broken first, then change what the look asks, within the concept. Do not change what the concept is. Film again before you finish.

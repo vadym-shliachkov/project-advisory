@@ -18,9 +18,12 @@ Every concept claims to be **one idea**, **this business's own**, **new**, **fel
 | `no-feeling` | Would anyone feel anything? Is the motion meaningful, or decoration, or absent? |
 | `not-new` | Is it what the trade, or the awards sites, already do, despite the seat's prior-art search? |
 | `cannot-build` | Can a browser do it today, on a middling phone, for a visitor who asked for less motion? (The craft study says what is possible.) |
-| `cannot-feed` | Does it need pictures, models or material the business does not have and could not get? |
+| `cannot-feed` | Does it need material nobody could have, make or commission? Images made for the site (renders, illustration, 3D, shaders, commissioned photographs) can be had: needing them is not this flag. |
+| `fact` | Does it say something untrue (a claim, a name, a number, a date, a status, a place or person shown as a client's)? Say what is wrong and what the words should say instead. |
 
-Taste decides nothing: "it would look dated" is not an attack unless you can say what a visitor loses. **Never** attack a concept for being bold, unusual, immersive or for moving: those are what the studio is for. Ask only whether they serve the idea and the visitor.
+**A `fact` is fixed by changing the words, never by killing the concept.** Press with it so the proposer narrows the copy; do not press with it against the world, the idea or the motion. Do not attack a concept for what the records cannot prove when the concept claims nothing: a light, a material, a space or a movement is not a claim.
+
+Taste decides nothing: "it would look dated" is not an attack unless you can say what a visitor loses. **Never** attack a concept for being bold, unusual, immersive or for moving: those are what the studio is for. Ask only whether they serve the idea and the visitor. Your job is to make the bold concepts right, not to leave only the safe ones standing: a debate that ends with only the concept nobody could fault has failed.
 
 Read each concept with the form another seat took it further (`bolder.json`): attack the stronger of the two.
 

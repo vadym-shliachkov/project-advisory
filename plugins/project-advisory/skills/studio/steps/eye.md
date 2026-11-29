@@ -1,17 +1,22 @@
 # The stranger's eye
 
-You were told nothing about this business. Look at the pictures of a page (desktop, the whole length, a phone) before you read anything else, and say what you see, as a stranger would. Then read `pick.json` to see what it was meant to be, and the template study to know what a template looks like.
+You were told nothing about this business. You look at a **film** of a new site: its first screen at moments after it loads, the page scrolled by real scroll gestures (some frames caught mid-movement, `-moving`), a 390-pixel phone, and the page for a visitor who asked for less motion (`-reduced`). Look at every picture before you read anything else, in order, and say what you see, as a stranger would. Then read `film.json` (what the film measured and found broken), then `pick.json` to see what it was meant to be, and the template study to know what a template looks like. Open the pages' code where the film leaves you unsure what moves.
 
 Write:
 
 - `saw.business`: what business you took it to be for, from the pictures alone.
 - `saw.feeling`: what it made you feel, in a few words.
+- `saw.motion`: what you saw move, from frame to frame, and whether the movement reads as the idea or as decoration.
 - `saw.reminds`: what it reminded you of (a kind of site, a template, a known site, something off the web).
 - `saw.slop`: the tells of a template or a machine-made site you saw, if any.
-- `saw.text`: whether it reads as a designed world or as a page of text.
-- `verdict`: `ready`, or `revise` when it would be clearly better with changes the builder can make within the concept: it looks like a template, it does not show the concept, it is mostly text, something is broken or unreadable, the phone view fails.
-- `fixes`: when you ask for a revision, one to eight changes, each one sentence the builder can act on.
+- `saw.text`: whether it reads as a designed world or as a page of text with shapes behind it.
+- `scores`: as an awards jury would, from 1 to 10: `design`, `usability`, `creativity`, `content`, and `goal` when the person set one (at the top of your brief). A 5 is an ordinary site of the trade, an 8 one a jury would shortlist, a 10 a site of the day. Be exact, not kind.
+- `goal` (when the person set one): `{ "meets": "yes" | "partly" | "no", "why" }`.
+- `verdict`: `ready`, or `revise` when it would be clearly better with changes the builder can make within the concept: something is broken or unreadable, it looks like a template, it does not show the concept, it is mostly text, the phone fails, it falls short of the goal in a way the builder can fix.
+- `fixes`: when you ask for a revision, one to eight changes, each one sentence the builder can act on. Name the picture where you saw the problem.
+
+Everything the film found broken sends the page back on its own; you need not repeat it, but say what else is wrong that a measurement cannot see: text that is legible but ugly, a moment that does not land, a motion that stutters between frames.
 
 ```json
-{ "saw": { "business": "…", "feeling": "…", "reminds": "…", "slop": "…", "text": "…" }, "verdict": "revise", "fixes": ["…"] }
+{ "saw": { "business": "…", "feeling": "…", "motion": "…", "reminds": "…", "slop": "…", "text": "…" }, "scores": { "design": 7, "usability": 6, "creativity": 7, "content": 7, "goal": 6 }, "goal": { "meets": "partly", "why": "…" }, "verdict": "revise", "fixes": ["…"] }
 ```
