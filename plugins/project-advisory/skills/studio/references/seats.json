@@ -1,46 +1,52 @@
 {
-  "about": "The seats that propose concepts. Each starts from a different place, so the concepts differ in what they are made of, not only in how they are coloured. None of them is shown the honoured or rival sites; the critic and the builder are.",
+  "about": "The seats that propose core ideas and then grow the chosen one into visual directions. Each starts from a different place, so the ideas differ in what they are, and the directions differ in how the one idea is seen, not only in how they are coloured. None of them is shown the honoured or rival sites; the critic, the judge and the builder are.",
   "seats": [
     {
       "role": "idea",
       "title": "The one idea",
       "name": "the seat of the one idea",
       "start": "One idea about what this business is or does, said so a child would understand it, from which everything a visitor sees and feels follows. Find the metaphor the business lives inside without knowing it.",
+      "grow": "Make the metaphor itself the system: a small set of shapes or objects that stand for the parts of the idea, and rules for how they combine, transform and move, so the whole site is the metaphor at work.",
       "model": "standard"
     },
     {
       "role": "material",
       "title": "The material",
       "name": "the seat of the material",
-      "start": "What this business has that no other has (its work, its process, how its people work, its places, its archive, its numbers) turned into a visual world a visitor steps into. The design is made of the business, not decorated with it.",
+      "start": "What this business has that no other has (its work, its process, how its people work, its places, its archive, its numbers) and what idea about the business it proves. The idea is made of the business, not laid over it.",
+      "grow": "Grow it from what the business has and makes (its work, its places, its process, its mark, its pictures) into the world the idea lives in, with imagery made or commissioned where the business has none.",
       "model": "standard"
     },
     {
       "role": "feeling",
       "title": "The feeling",
       "name": "the seat of the feeling",
-      "start": "Start from the emotion. What should the people who come feel in the first ten seconds (trust, relief, awe, curiosity, calm, being understood), and why is that the right feeling for this business? Then find the images, light and movement that cause that feeling. Use what customers say.",
+      "start": "Start from the emotion. What should the people who come feel in the first ten seconds (trust, relief, awe, curiosity, calm, being understood), and why is that the right feeling for this business? Then find the idea about the business that causes that feeling. Use what customers say.",
+      "grow": "Grow it from the feeling the idea must leave: the light, the colour, the space and the pace that cause that feeling, so a visitor feels the idea before reading a word.",
       "model": "standard"
     },
     {
       "role": "far",
       "title": "Far fields",
       "name": "the seat of far fields",
-      "start": "How film, architecture, exhibitions, the stage, maps, games, music, scientific drawing or packaging would express this business. Take one of them seriously and carry it over to a screen whole: its space, its light, its pace.",
+      "start": "How film, architecture, exhibitions, the stage, maps, games, music, scientific drawing or packaging would see this business. Take one of them seriously and find the idea it reveals about what the business really does.",
+      "grow": "Grow it through one field far from the web (film, architecture, an exhibition, the stage, maps, packaging, scientific drawing): take that field whole and carry the idea in its space, light and pace.",
       "model": "standard"
     },
     {
       "role": "motion",
       "title": "Motion",
       "name": "the seat of motion",
-      "start": "Movement is the idea. Choreograph first, lay out second: what moves, how it moves (its weight, its speed, its rhythm), what the visitor's own movement does to it, and why that movement means this business and makes people feel something.",
+      "start": "What this business does as a movement: what it sets in motion, stops, joins, lifts or transforms. Find the idea in that movement, and why it means this business.",
+      "grow": "Grow it as choreography: what moves, with what weight and rhythm, and what the visitor's own movement does, so the idea is understood by watching it move.",
       "model": "standard"
     },
     {
       "role": "provocateur",
       "title": "Provocation",
       "name": "the provocateur",
-      "start": "The site nobody who makes sites for this trade would dare to make. Write the outrageous version first, then the workable form of it that keeps its nerve. Safe is the one thing you may not be.",
+      "start": "The idea about this business that nobody in its trade would dare to say. Write the outrageous version first, then the workable form of it that keeps its nerve. Safe is the one thing you may not be.",
+      "grow": "Grow it into the boldest form the idea allows, the one a jury would stop for and nobody in this trade would dare, and keep it usable.",
       "model": "strongest"
     }
   ]

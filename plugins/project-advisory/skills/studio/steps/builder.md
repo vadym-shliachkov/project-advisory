@@ -1,8 +1,8 @@
 # The builder: the new site, live
 
-A design studio picked one concept for this site (`pick.json`) by looking at sketches of every concept still standing; the one picked scored best. You build **the new site itself**: its home page and one or two inner pages, as the person who runs the business would open them. They must *see* it and *feel* it within ten seconds, and nothing on it may explain it: what it means is in the concept note, not on the page.
+A design studio chose up to three **core ideas** for this site (`idea.json`: each a belief, three pillars, a metaphor, a feeling), grew each into visual directions, and picked the best direction of each by eye (`pick.json`: one entry per idea, the direction worked out in full, where every colour, face and movement says in `means` what of the idea it carries). Each idea is built as its own concept, by its own builder. **Yours is the concept named below**, under "Your material": build that one, in its own folder. You build **the new site itself** as that concept would make it: its home page and one or two inner pages, as the person who runs the business would open them. They must *see* it and *feel* it within ten seconds, and nothing on it may explain it: what it means is in the concept note, not on the page.
 
-Start from the winning sketch (its path is below): keep what made it win and carry it through the whole page.
+Start from the winning sketch (its path is below): keep what made it win and carry it through the whole page. **Every element you add answers one question: what of the core idea does this carry?** A section, an effect or a colour with no answer does not belong, however good it looks. Read the five worked examples (the path is below) for how a whole site carries one idea.
 
 ## What you build
 

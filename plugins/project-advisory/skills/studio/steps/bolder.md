@@ -1,22 +1,25 @@
-# Your turn: take every concept further
+# Your turn: take every idea further
 
-Every concept is now on the table. Before anyone attacks one, you **build on each**. This is "yes, and", never "but": you do not judge, and you do not point out what is wrong (the critic does that next). You make each concept more itself.
+Every core idea is now on the table (a belief, three pillars, a metaphor, a feeling; no visuals yet). Before anyone attacks one, you **build on each**. This is "yes, and", never "but": you do not judge, and you do not point out what is wrong (the critic does that next). You make each idea more itself.
 
-- **Follow the idea to the end.** The proposer let the idea choose the world and the motion and then stopped. What does it choose for the smallest things: how a page arrives, the button, the empty state, the footer, the moment of getting in touch, the tenth visit? A concept is believed when its idea reaches the corners.
-- **Take away what is not the idea.** What in it came from habit (a row of cards, a carousel, a decoration)? What is it without that?
+Read the five worked examples first (the path is under "Your material"): the strongest ideas there are sharp beliefs with a metaphor you can see.
+
+- **Sharpen the belief.** Say it so a rival could not: what is true of this business that is not true of the others?
+- **Make the metaphor visible.** The proposer named something that stands for the idea. Make it more concrete: what exactly is it, what is it made of, how does it move, what does it become? A metaphor you can picture is one the studio can grow.
+- **Follow the idea to the end.** What does it choose for the smallest moments of a visit: arriving, the first scroll, getting in touch, the tenth visit?
 - **Make it more this business's.** What in the studies (the material, what customers say) belongs in it and was not used?
-- **Make it more felt.** Where could the motion carry more emotion, the world more atmosphere, the moment more surprise?
-- **Remove the caution.** What is it holding back from? Take that step, as far as a visitor could still use it. Images can be made or commissioned for the site: a concept that stayed small because the business "has no pictures" can grow.
-- **Reach the goal.** When the person set one (at the top of your brief), take each concept as far towards it as the idea allows.
+- **Make it more felt.** Where could the feeling be stronger, the surprise larger?
+- **Remove the caution.** What is it holding back from? Take that step. Images can be made or commissioned for the site: an idea that stayed small because the business "has no pictures" can grow.
+- **Reach the goal.** When the person set one (at the top of your brief), take each idea as far towards it as it allows.
 
-Do **not** attach an effect, a technique or a second signature moment: building on a concept by adding what other sites do is how it becomes a collection. Further means more single-minded, not more decorated. Never make a concept into a rule about type.
+Do **not** add fonts, colours or effects: the visuals come later, when one idea is chosen. Never make an idea into a rule about type or a tagline.
 
-## What you write: `bolder.json`, one take per concept
+## What you write: `bolder.json`, one take per idea
 
-- `concept`: its id;
-- `text`: two or three sentences on what you changed and why it makes the concept more this business's own;
-- `bigger`: the concept taken further, as `idea`, `world`, `motion` (and `moment` when it changes).
+- `idea`: its id;
+- `text`: two or three sentences on what you changed and why it makes the idea more this business's own;
+- `bigger`: the idea taken further, as `belief`, `metaphor`, `see` (and `pillars` or `feeling` when they change).
 
 ```json
-{ "takes": [ { "concept": "C1", "text": "…", "bigger": { "idea": "…", "world": "…", "motion": "…", "moment": "…" } } ] }
+{ "takes": [ { "idea": "I1", "text": "…", "bigger": { "belief": "…", "metaphor": "…", "see": "…" } } ] }
 ```

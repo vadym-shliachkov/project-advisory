@@ -1,19 +1,24 @@
 #!/usr/bin/env node
-// The design studio: from what the business is to one concept for its site, shown as one working page.
+// The design studio: from what the business is to one core idea for its site, grown into a visual world and shown as
+// the new site's pages. The idea comes first and is chosen before anything is drawn; every colour, face, form and
+// movement then says which part of the idea it carries.
 //
 //   study      six scouts: the business, what customers say, what wins awards now (measured), how the trade looks,
 //              what a template looks like, and what the web can newly do. Each study is reused while it is fresh.
 //   frame      a framer sets the problem: the ideal result, contradictions, a morphological box, "how might we"
 //   provoke    a provocateur writes absurd statements to be mined
-//   concepts   six seats, each dealt framings and idea cards, propose two concepts each and search for prior art
-//   bolder     another seat takes every concept further, "yes, and"
-//   attack     a critic who has seen the field and the visitor's voice attack; the proposers defend, narrow or
-//   reply      concede; up to three rounds, only on what is still contested. A wrong fact narrows a concept's words;
-//              it never kills the concept
-//   sketch     every seat builds the first screen of each of its concepts still standing, live and moving; each is
+//   ideas      six seats, each dealt framings and idea cards, propose two core ideas each (a name, the belief, three
+//              pillars, the metaphor, the feeling), no fonts or colours yet, and search for prior art
+//   bolder     another seat takes every idea further, "yes, and"
+//   attack     a critic who has seen the field and the visitor's voice attack the ideas; the proposers defend, narrow
+//   reply      or concede; up to three rounds, only on what is still contested. A wrong fact narrows an idea's words;
+//              it never kills the idea
+//   choose     the judge scores every idea, rules on each and chooses the best scored: the core idea of the site
+//   grow       every seat grows the chosen idea into a visual direction from its own starting place (forms, colour,
+//              type, imagery, motion, each tied to the idea) and builds it as a sketch, live and moving; each is
 //              filmed (moments after it loads, while scrolling, on a phone, with less motion)
 //   view       the critic and the visitor's voice score every sketch from its film, as an awards jury would
-//   pick       the judge rules on every concept, scores every sketch and picks the best scored, worked out in full
+//   pick       the judge scores every sketch and picks the best scored direction, worked out in full
 //   build      a builder makes the new site's home page and an inner page or two, live; it is filmed and checked
 //   look       a stranger looks at the film; the builder revises, up to three times, with a film and a look after each
 //   done       the pages, their film and a one-page note for whoever builds the site
@@ -36,11 +41,12 @@ const SKILL = path.resolve(HERE, '..');
 const SCRIPT = fileURLToPath(import.meta.url);
 const FILM = path.join(HERE, 'lib', 'film.mjs');
 const STEPS = path.join(SKILL, 'steps');
+const EXAMPLES = path.join(SKILL, 'references', 'examples.md');
 const SEATS = JSON.parse(fs.readFileSync(path.join(SKILL, 'references', 'seats.json'), 'utf8')).seats;
 const CARDS = JSON.parse(fs.readFileSync(path.join(SKILL, 'references', 'cards.json'), 'utf8')).cards;
 const MAX_ROUNDS = 3;
 export const MAX_REVISIONS = 3;
-const VERSION = 4;
+const VERSION = 5;
 
 // The studies, each with how long it stays fresh and the version of its brief. A study written to an older brief is
 // studied again: what the studio asks of it changed.
@@ -61,9 +67,17 @@ export function total(score, withGoal) {
   const jury = Object.entries(JURY).reduce((n, [k, w]) => n + w * Number(score[k] ?? 0), 0);
   return Math.round((withGoal ? (1 - GOAL_WEIGHT) * jury + GOAL_WEIGHT * Number(score.goal ?? 0) : jury) * 100) / 100;
 }
-const scoreErrors = (sc, at, withGoal, e) => {
-  for (const k of [...Object.keys(JURY), ...(withGoal ? ['goal'] : [])]) if (!Number.isFinite(sc?.[k]) || sc[k] < 1 || sc[k] > 10) e.push(`${at}.${k}: a score from 1 to 10`);
+const scoreErrors = (sc, at, withGoal, e, jury = JURY) => {
+  for (const k of [...Object.keys(jury), ...(withGoal ? ['goal'] : [])]) if (!Number.isFinite(sc?.[k]) || sc[k] < 1 || sc[k] > 10) e.push(`${at}.${k}: a score from 1 to 10`);
 };
+
+// How a core idea is weighed before anything is drawn: how much it opens a visual world (can you see it), whether it
+// could only be this business's, whether it is fresh for the trade, and whether it is said at once.
+export const IDEA_JURY = { visual: 0.3, own: 0.3, fresh: 0.25, clear: 0.15 };
+export function ideaTotal(score, withGoal) {
+  const jury = Object.entries(IDEA_JURY).reduce((n, [k, w]) => n + w * Number(score[k] ?? 0), 0);
+  return Math.round((withGoal ? (1 - GOAL_WEIGHT) * jury + GOAL_WEIGHT * Number(score.goal ?? 0) : jury) * 100) / 100;
+}
 
 // The hosts a concept page may load from: fonts and the usual script CDNs. The SVG namespace is a name, not a request.
 export const HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com', 'fonts.bunny.net', 'api.fontshare.com', 'cdn.fontshare.com', 'cdn.jsdelivr.net', 'unpkg.com', 'cdnjs.cloudflare.com', 'www.w3.org'];
@@ -161,44 +175,57 @@ function personSays(root) {
 // ---- Who has a turn, and where they write ----
 
 const isSeat = (role) => SEATS.some((x) => x.role === role);
-const TITLES = { ...Object.fromEntries(Object.entries(STUDY).map(([k, v]) => [k, v.title])), framer: 'the framer', provocations: 'the provocateur, writing provocations', bolder: 'the seat that takes every concept further', critic: 'the critic', visitor: 'the visitor\'s voice', judge: 'the judge', builder: 'the builder', eye: 'the stranger\'s eye' };
+// The builder and the stranger's eye work on one concept each: their role carries the idea it is built on (builder:I3).
+const baseOf = (role) => String(role).split(':')[0];
+const keyOf = (role) => String(role).split(':')[1] ?? null;
+const conceptDir = (key) => `concepts/${key}`;
+const TITLES = { ...Object.fromEntries(Object.entries(STUDY).map(([k, v]) => [k, v.title])), framer: 'the framer', provocations: 'the provocateur, writing provocations', bolder: 'the seat that takes every idea further', critic: 'the critic', visitor: 'the visitor\'s voice', judge: 'the judge', builder: 'the builder', eye: 'the stranger\'s eye' };
 const MODELS = { framer: 'strongest', provocations: 'strongest', bolder: 'standard', critic: 'strongest', visitor: 'standard', judge: 'strongest', builder: 'strongest', eye: 'standard' };
 
 function outOf(s, role) {
   if (STUDY[role]) return `study/${role}.md`;
-  switch (role) {
+  switch (baseOf(role)) {
     case 'framer': return 'frame.json';
     case 'provocations': return 'provocations.json';
     case 'bolder': return 'bolder.json';
     case 'critic': case 'visitor': return s.phase === 'view' ? `view-${role}.json` : `rounds/r${s.round}-${role}.json`;
-    case 'judge': return 'pick.json';
-    case 'builder': return 'page/index.html';
-    case 'eye': return 'look.json';
+    case 'judge': return s.phase === 'choose' ? 'idea.json' : 'pick.json';
+    case 'builder': return `${conceptDir(keyOf(role))}/page/index.html`;
+    case 'eye': return `${conceptDir(keyOf(role))}/look.json`;
     default:
-      if (s.phase === 'sketch') return 'sketches';
-      return s.phase === 'reply' ? `rounds/r${s.round}-reply-${role}.json` : `concepts/${role}.json`;
+      if (s.phase === 'grow') return `directions/${directionOf(s, role)}.json`;
+      return s.phase === 'reply' ? `rounds/r${s.round}-reply-${role}.json` : `ideas/${role}.json`;
   }
 }
 
-const bySeat = (dir) => Object.fromEntries((readJson(path.join(dir, 'concepts-by-seat.json'), { seats: [] }).seats).map((x) => [x.id, x.seat]));
-const concepts = (dir) => readJson(path.join(dir, 'concepts.json'), { concepts: [] }).concepts ?? [];
-// The concepts of a seat that are still standing after the debate, and so have a sketch to build.
-const sketchesOf = (dir, s, role) => { const owner = bySeat(dir); return (s.standing ?? []).filter((id) => owner[id] === role); };
+const bySeat = (dir) => Object.fromEntries((readJson(path.join(dir, 'ideas-by-seat.json'), { seats: [] }).seats).map((x) => [x.id, x.seat]));
+const ideas = (dir) => readJson(path.join(dir, 'ideas.json'), { ideas: [] }).ideas ?? [];
+// Each seat grows one of the chosen ideas into one direction: D1, D2, … in the order of the seats, the ideas dealt in
+// turn, so with three ideas each is grown twice.
+const directionOf = (s, role) => Object.entries(s.directions ?? {}).find(([, d]) => d.seat === role)?.[0] ?? null;
+const directionsOf = (s, idea) => Object.entries(s.directions ?? {}).filter(([, d]) => d.idea === idea).map(([id]) => id);
+// The worked-out form of a chosen idea, as the judge wrote it.
+const workedIdea = (dir, id) => (readJson(path.join(dir, 'idea.json'))?.ideas ?? []).find((x) => x.id === id) ?? null;
+// The concepts being built, each with where it stands: build, look, revise or done.
+const building = (s, state) => Object.entries(s.builds ?? {}).filter(([, b]) => !state || b.state === state).map(([k]) => k);
+export const MAX_CONCEPTS = 3;
 
 function rolesOf(dir, s) {
   switch (s.phase) {
     case 'study': return Object.keys(STUDY).filter((k) => !s.study.kinds[k]);
     case 'frame': return ['framer'];
     case 'provoke': return ['provocations'];
-    case 'concepts': return SEATS.map((x) => x.role);
+    case 'ideas': return SEATS.map((x) => x.role);
     case 'bolder': return ['bolder'];
     case 'attack': return ['critic', 'visitor'];
     case 'reply': { const owner = bySeat(dir); return SEATS.map((x) => x.role).filter((r) => s.pressed.some((id) => owner[id] === r)); }
-    case 'sketch': return SEATS.map((x) => x.role).filter((r) => sketchesOf(dir, s, r).length);
+    case 'choose': return ['judge'];
+    case 'grow': return Object.values(s.directions ?? {}).map((d) => d.seat);
     case 'view': return (s.sketched ?? []).length ? ['critic', 'visitor'] : [];
     case 'pick': return ['judge'];
-    case 'build': case 'revise': return ['builder'];
-    case 'look': return ['eye'];
+    case 'build': return building(s, 'build').map((k) => `builder:${k}`);
+    case 'revise': return building(s, 'revise').map((k) => `builder:${k}`);
+    case 'look': return building(s, 'look').map((k) => `eye:${k}`);
     default: return [];
   }
 }
@@ -206,14 +233,15 @@ function rolesOf(dir, s) {
 function turnsOf(root, dir, s) {
   return rolesOf(dir, s).map((role) => {
     const seat = SEATS.find((x) => x.role === role);
+    const title = seat ? seat.name : `${TITLES[baseOf(role)]}${keyOf(role) ? ` of the concept built on ${keyOf(role)}` : ''}`;
     return {
       role,
-      name: seat ? `the seat "${seat.title}"` : TITLES[role],
-      model: seat?.model ?? MODELS[role] ?? 'standard',
+      name: seat ? `the seat "${seat.title}"` : title,
+      model: seat?.model ?? MODELS[baseOf(role)] ?? 'standard',
       done: check(root, dir, s, role).length === 0,
-      // Building a page takes the strongest model, whoever builds it.
-      ...(seat && s.phase === 'sketch' ? { model: 'strongest' } : {}),
-      task: `You are ${seat ? seat.name : TITLES[role]} in a design studio session. Run: node ${q(SCRIPT)} brief --root ${q(root)} --session ${s.id} --role ${role}  and follow what it prints exactly.`,
+      // Growing a direction and building its sketch takes the strongest model, whoever does it.
+      ...(seat && s.phase === 'grow' ? { model: 'strongest' } : {}),
+      task: `You are ${title} in a design studio session. Run: node ${q(SCRIPT)} brief --root ${q(root)} --session ${s.id} --role ${role}  and follow what it prints exactly.`,
     };
   });
 }
@@ -230,22 +258,26 @@ const len = (v, lo, hi, at, errors) => {
 const TYPE_RULE = /\b(font|type|typeface|text|letters?|headings?|headlines?|words?)\b[^.]{0,40}\b(size|sizes|larger|bigger|smaller|heav\w*|weights?|bold|scale)\b|\b(larger|bigger|smaller|heavier|bolder|lighter)\b[^.]{0,30}\b(font|type|text|letters|headings?)\b/i;
 const STILL = /^\s*(nothing|no (motion|animation|movement)|it does not move|stillness)\b/i;
 
-export function conceptErrors(c, at, { dealt = null } = {}) {
+// The details of a look (a colour value, a typeface, a size) have no place in a core idea: they are chosen when the idea
+// is grown, and each must then say which part of the idea it carries.
+const LOOK_DETAIL = /#[0-9a-f]{3,8}\b|\b(serif|sans[- ]serif|monospace|typeface|font|grotesk|helvetica|inter|pixels?|px)\b/i;
+
+// A core idea: what the site is about, said before anything is drawn.
+export function ideaErrors(c, at, { dealt = null } = {}) {
   const e = [];
-  if (!c || typeof c !== 'object') return [`${at}: a concept object`];
-  len(c.name, 3, 60, `${at}.name`, e);
-  len(c.idea, 30, 320, `${at}.idea`, e);
+  if (!c || typeof c !== 'object') return [`${at}: an idea object`];
+  len(c.name, 3, 50, `${at}.name`, e);
+  if (one(c.name).split(' ').length > 5) e.push(`${at}.name: two to five words, like the name of a direction ("Engineered precision")`);
+  len(c.belief, 30, 300, `${at}.belief`, e);
+  if (!Array.isArray(c.pillars) || c.pillars.length !== 3 || c.pillars.some((p) => one(p).length < 3 || one(p).length > 140)) e.push(`${at}.pillars: exactly three, each a few words to one sentence: what the idea stands on`);
+  len(c.metaphor, 60, 600, `${at}.metaphor`, e);
   len(c.feeling, 30, 400, `${at}.feeling`, e);
-  len(c.world, 80, 800, `${at}.world`, e);
-  len(c.motion, 80, 800, `${at}.motion`, e);
-  len(c.moment, 30, 400, `${at}.moment`, e);
-  len(c.hero, 60, 600, `${at}.hero`, e);
-  len(c.inside, 60, 600, `${at}.inside`, e);
-  len(c.type, 20, 300, `${at}.type`, e);
+  len(c.see, 40, 500, `${at}.see`, e);
   len(c.onlyThem, 30, 320, `${at}.onlyThem`, e);
   if (!Array.isArray(c.madeOf) || !c.madeOf.length || c.madeOf.length > 6) e.push(`${at}.madeOf: one to six things of the business it is made of, as the study names them`);
-  if (TYPE_RULE.test(`${c.name ?? ''} ${c.idea ?? ''}`)) e.push(`${at}: the name or the idea is a rule about the size or weight of type. That is not a concept: type follows from the idea. Say what the site IS, what it shows and how it moves.`);
-  if (STILL.test(c.motion ?? '')) e.push(`${at}.motion: say what moves and the feeling it carries. Stillness may be part of a concept, never all of its motion.`);
+  if (TYPE_RULE.test(`${c.name ?? ''} ${c.belief ?? ''}`)) e.push(`${at}: the name or the belief is a rule about the size or weight of type. That is not an idea: say what the business is and what stands for it.`);
+  const detail = `${c.name ?? ''} ${c.belief ?? ''} ${(c.pillars ?? []).join(' ')} ${c.metaphor ?? ''}`.match(LOOK_DETAIL);
+  if (detail) e.push(`${at}: "${detail[0]}" is a detail of the look. A core idea comes before any colour, face or size: those are chosen when the idea is grown.`);
   if (dealt) {
     if (typeof c.answers !== 'string' || !/^[HT]\d+$/.test(c.answers)) e.push(`${at}.answers: the framing it answers (an H… or T… id)`);
     if (!Array.isArray(c.cards) || !c.cards.length || c.cards.some((k) => !dealt.cards.includes(k))) e.push(`${at}.cards: the ids of the cards dealt to you that led to it (${dealt.cards.join(', ')})`);
@@ -258,7 +290,54 @@ export function conceptErrors(c, at, { dealt = null } = {}) {
   return e;
 }
 
-const FLAGS = ['copy', 'template', 'collection', 'type-only', 'no-feeling', 'not-this-business', 'gets-in-the-way', 'cannot-build', 'cannot-feed', 'not-new', 'fact'];
+// A visual direction: the chosen idea grown into a world. Every colour, face and movement says what of the idea it
+// carries ("means"), so nothing on the page is decoration.
+export function directionErrors(d, at = 'direction') {
+  const e = [];
+  if (!d || typeof d !== 'object') return [`${at}: a direction object`];
+  len(d.name, 3, 60, `${at}.name`, e);
+  len(d.tagline, 10, 160, `${at}.tagline`, e);
+  len(d.metaphor, 60, 600, `${at}.metaphor`, e);
+  len(d.world, 80, 800, `${at}.world`, e);
+  len(d.forms, 40, 600, `${at}.forms`, e);
+  len(d.imagery, 40, 600, `${at}.imagery`, e);
+  len(d.moment, 30, 400, `${at}.moment`, e);
+  len(d.hero, 60, 600, `${at}.hero`, e);
+  const means = (x) => one(x?.means).length >= 12;
+  if (!Array.isArray(d.colour) || d.colour.length < 2 || d.colour.length > 8 || d.colour.some((c) => !/^#[0-9a-f]{3,8}$/i.test(c.value ?? '') || !c.name || !means(c))) e.push(`${at}.colour: two to eight colours, each { name, value: "#rrggbb", means }: what part of the idea the colour carries`);
+  if (!Array.isArray(d.type) || !d.type.length || d.type.length > 3 || d.type.some((t) => !t.family || !t.role || !means(t))) e.push(`${at}.type: one to three faces, each { role, family, means }: what part of the idea the letters carry`);
+  if (!Array.isArray(d.motion) || d.motion.length < 3 || d.motion.length > 7 || d.motion.some((m) => !m.name || !m.trigger || !m.what || !means(m))) e.push(`${at}.motion: three to seven movements, each { name, trigger, what, means }: what part of the idea the movement carries`);
+  if (STILL.test(d.motion?.[0]?.what ?? '')) e.push(`${at}.motion: say what moves. Stillness may be part of a direction, never all of its motion.`);
+  return e;
+}
+
+// A direction worked out in full by the judge, as the site will be built: every colour, face and movement says what of
+// the idea it carries.
+export function conceptErrors(c, at = 'concept') {
+  const e = [];
+  if (!c || typeof c !== 'object') return [`${at}: the direction worked out in full`];
+  const means = (x) => one(x?.means).length >= 12;
+  len(c.name, 3, 60, `${at}.name`, e);
+  len(c.tagline, 10, 160, `${at}.tagline`, e);
+  len(c.feeling, 30, 400, `${at}.feeling`, e);
+  len(c.metaphor, 60, 600, `${at}.metaphor`, e);
+  if (!Array.isArray(c.story) || c.story.length < 3 || c.story.length > 8) e.push(`${at}.story: three to eight beats, how the idea unfolds as a visitor moves down the first page`);
+  if (!Array.isArray(c.palette) || c.palette.length < 2 || c.palette.length > 8 || c.palette.some((p) => !/^#[0-9a-f]{3,8}$/i.test(p.value ?? '') || !means(p))) e.push(`${at}.palette: two to eight colours, each { name, value: "#rrggbb", means }: what part of the idea it carries`);
+  if (!Array.isArray(c.type) || !c.type.length || c.type.length > 3 || c.type.some((t) => !t.family || !means(t))) e.push(`${at}.type: one to three faces, each { role, family, source, means }: what part of the idea the letters carry`);
+  len(c.forms, 60, 800, `${at}.forms`, e);
+  len(c.imagery, 40, 700, `${at}.imagery`, e);
+  if (!Array.isArray(c.motion) || c.motion.length < 3 || c.motion.length > 7 || c.motion.some((m) => !m.what || !m.trigger || !m.feels || !means(m))) e.push(`${at}.motion: three to seven movements, each { name, trigger, what, means, feels, duration, easing }: what part of the idea it carries and the feeling`);
+  if (!c.moment?.what) e.push(`${at}.moment: { what, why }`);
+  len(c.hero, 60, 700, `${at}.hero`, e);
+  if (!Array.isArray(c.pages) || !c.pages.length) e.push(`${at}.pages: one to four inner pages, each { page, what }`);
+  len(c.voice, 30, 500, `${at}.voice`, e);
+  len(c.impression, 30, 500, `${at}.impression`, e);
+  len(c.onlyThem, 30, 320, `${at}.onlyThem`, e);
+  if (TYPE_RULE.test(`${c.name ?? ''} ${c.tagline ?? ''}`)) e.push(`${at}: the name or tagline is a rule about type size or weight; the concept is the idea behind the site`);
+  return e;
+}
+
+const FLAGS = ['slogan', 'cannot-see', 'copy', 'template', 'collection', 'type-only', 'no-feeling', 'not-this-business', 'gets-in-the-way', 'cannot-build', 'cannot-feed', 'not-new', 'fact'];
 const STANCES = ['defend', 'narrow', 'concede'];
 const RULINGS = ['survived', 'narrowed', 'killed', 'undecided'];
 const MEETS = ['yes', 'partly', 'no'];
@@ -316,21 +395,28 @@ function frameErrors(f) {
 export function check(root, dir, s, role) {
   const rel = outOf(s, role);
   const file = path.join(dir, rel);
-  if (isSeat(role) && s.phase === 'sketch') return sketchesOf(dir, s, role).flatMap((id) => pageErrors(dir, `sketches/${id}`));
+  if (isSeat(role) && s.phase === 'grow') {
+    const id = directionOf(s, role);
+    if (!fs.existsSync(file)) return [`${rel} has not been written`, ...pageErrors(dir, `sketches/${id}`)];
+    const d = readJson(file);
+    return d ? [...directionErrors(d, rel), ...pageErrors(dir, `sketches/${id}`)] : [`${rel} is not valid JSON`];
+  }
   if (!fs.existsSync(file)) return [`${rel} has not been written`];
   if (STUDY[role]) {
     const n = fs.readFileSync(file, 'utf8').length;
     return n < 1200 ? [`${rel} is too short to design from (${n} characters)`] : n > 30000 ? [`${rel} is over 30,000 characters: others must read it; keep what a designer needs`] : [];
   }
-  if (role === 'builder') {
-    const e = pageErrors(dir);
-    if (!e.length && s.phase === 'revise' && fs.statSync(file).mtimeMs <= fs.statSync(path.join(dir, 'look.json')).mtimeMs) e.push('the page has not been revised since the look');
+  if (baseOf(role) === 'builder') {
+    const base = conceptDir(keyOf(role));
+    const e = pageErrors(dir, `${base}/page`);
+    const look = path.join(dir, base, 'look.json');
+    if (!e.length && s.phase === 'revise' && fs.existsSync(look) && fs.statSync(file).mtimeMs <= fs.statSync(look).mtimeMs) e.push('the page has not been revised since the look');
     return e;
   }
   const data = readJson(file);
   if (!data) return [`${rel} is not valid JSON`];
   const e = [];
-  const all = concepts(dir);
+  const all = ideas(dir);
   const ids = all.map((c) => c.id);
   if (role === 'framer') return frameErrors(data);
   if (role === 'provocations') {
@@ -338,36 +424,36 @@ export function check(root, dir, s, role) {
     data.provocations.forEach((p, i) => { len(p.text, 10, 240, `provocations[${i}].text`, e); if (!['reversal', 'escape', 'exaggeration', 'distortion', 'wishful'].includes(p.kind)) e.push(`provocations[${i}].kind: reversal, escape, exaggeration, distortion or wishful`); });
     return e;
   }
-  if (isSeat(role) && s.phase === 'concepts') {
-    if (!Array.isArray(data.concepts) || data.concepts.length < 1 || data.concepts.length > 3) return ['concepts: one to three concepts (two are asked for)'];
-    data.concepts.forEach((c, i) => e.push(...conceptErrors(c, `concepts[${i}]`, { dealt: s.dealt?.[role] ?? { cards: [] } })));
+  if (isSeat(role) && s.phase === 'ideas') {
+    if (!Array.isArray(data.ideas) || data.ideas.length < 1 || data.ideas.length > 3) return ['ideas: one to three core ideas (two are asked for)'];
+    data.ideas.forEach((c, i) => e.push(...ideaErrors(c, `ideas[${i}]`, { dealt: s.dealt?.[role] ?? { cards: [] } })));
     return e;
   }
   if (isSeat(role) && s.phase === 'reply') {
     const owner = bySeat(dir);
     const mine = s.pressed.filter((id) => owner[id] === role);
-    if (!Array.isArray(data.replies)) return ['replies: one per concept of yours that was pressed'];
-    for (const id of mine) if (!data.replies.some((r) => r.concept === id)) e.push(`replies: nothing on ${id}`);
+    if (!Array.isArray(data.replies)) return ['replies: one per idea of yours that was pressed'];
+    for (const id of mine) if (!data.replies.some((r) => r.idea === id)) e.push(`replies: nothing on ${id}`);
     data.replies.forEach((r, i) => {
-      if (!mine.includes(r.concept)) e.push(`replies[${i}].concept: ${r.concept} is not one of yours to answer (${mine.join(', ')})`);
+      if (!mine.includes(r.idea)) e.push(`replies[${i}].idea: ${r.idea} is not one of yours to answer (${mine.join(', ')})`);
       if (!STANCES.includes(r.stance)) e.push(`replies[${i}].stance: ${STANCES.join(', ')}`);
       len(r.says, 30, 900, `replies[${i}].says`, e);
-      if (r.stance === 'narrow' && (!r.change || typeof r.change !== 'object' || !Object.keys(r.change).length)) e.push(`replies[${i}].change: the fields of the concept as narrowed (any of idea, world, motion, moment, hero, inside, type)`);
-      if (r.change && TYPE_RULE.test(`${r.change.name ?? ''} ${r.change.idea ?? ''}`)) e.push(`replies[${i}].change: narrowing a concept into a rule about type kills it; concede instead`);
+      if (r.stance === 'narrow' && (!r.change || typeof r.change !== 'object' || !Object.keys(r.change).length)) e.push(`replies[${i}].change: the fields of the idea as narrowed (any of name, belief, pillars, metaphor, feeling, see)`);
+      if (r.change && TYPE_RULE.test(`${r.change.name ?? ''} ${r.change.belief ?? ''}`)) e.push(`replies[${i}].change: narrowing an idea into a rule about type kills it; concede instead`);
     });
     return e;
   }
   if (role === 'bolder') {
-    if (!Array.isArray(data.takes)) return ['takes: one per concept'];
-    for (const id of ids) if (!data.takes.some((t) => t.concept === id)) e.push(`takes: nothing on ${id}`);
-    data.takes.forEach((t, i) => { len(t.text, 40, 700, `takes[${i}].text`, e); if (!t.bigger?.idea || !t.bigger?.world || !t.bigger?.motion) e.push(`takes[${i}].bigger: { idea, world, motion } at least`); });
+    if (!Array.isArray(data.takes)) return ['takes: one per idea'];
+    for (const id of ids) if (!data.takes.some((t) => t.idea === id)) e.push(`takes: nothing on ${id}`);
+    data.takes.forEach((t, i) => { len(t.text, 40, 700, `takes[${i}].text`, e); if (!t.bigger?.belief || !t.bigger?.metaphor || !t.bigger?.see) e.push(`takes[${i}].bigger: { belief, metaphor, see } at least`); });
     return e;
   }
   if ((role === 'critic' || role === 'visitor') && s.phase === 'view') {
     if (!Array.isArray(data.scores)) return ['scores: one per sketch'];
-    for (const id of s.sketched ?? []) if (!data.scores.some((x) => x.concept === id)) e.push(`scores: nothing on ${id}; every sketch is scored`);
+    for (const id of s.sketched ?? []) if (!data.scores.some((x) => x.direction === id)) e.push(`scores: nothing on ${id}; every sketch is scored`);
     data.scores.forEach((x, i) => {
-      if (!(s.sketched ?? []).includes(x.concept)) e.push(`scores[${i}].concept: ${x.concept} has no sketch (${(s.sketched ?? []).join(', ')})`);
+      if (!(s.sketched ?? []).includes(x.direction)) e.push(`scores[${i}].direction: ${x.direction} has no sketch (${(s.sketched ?? []).join(', ')})`);
       scoreErrors(x, `scores[${i}]`, !!s.goal, e);
       len(x.saw, 30, 700, `scores[${i}].saw`, e);
       len(x.best, 10, 300, `scores[${i}].best`, e);
@@ -376,10 +462,10 @@ export function check(root, dir, s, role) {
     return e;
   }
   if (role === 'critic' || role === 'visitor') {
-    if (!Array.isArray(data.notes)) return ['notes: one entry per concept still open'];
-    for (const id of s.open) if (!data.notes.some((n) => n.concept === id)) e.push(`notes: nothing on ${id}; every open concept gets a note`);
+    if (!Array.isArray(data.notes)) return ['notes: one entry per idea still open'];
+    for (const id of s.open) if (!data.notes.some((n) => n.idea === id)) e.push(`notes: nothing on ${id}; every open idea gets a note`);
     data.notes.forEach((n, i) => {
-      if (!s.open.includes(n.concept)) e.push(`notes[${i}].concept: ${n.concept} is not open in this round (${s.open.join(', ')})`);
+      if (!s.open.includes(n.idea)) e.push(`notes[${i}].idea: ${n.idea} is not open in this round (${s.open.join(', ')})`);
       len(n.says, 20, 900, `notes[${i}].says`, e);
       if (s.round === 1) len(n.strongest, 10, 300, `notes[${i}].strongest`, e);
       if (typeof n.presses !== 'boolean') e.push(`notes[${i}].presses: true when you want the proposer to answer, false when it holds`);
@@ -387,57 +473,83 @@ export function check(root, dir, s, role) {
     });
     return e;
   }
-  if (role === 'judge') {
-    if (!ids.includes(data.chosen)) e.push(`chosen: one of ${ids.join(', ')}`);
-    if (!Array.isArray(data.rulings)) e.push('rulings: one per concept');
+  // What the debate could not break is not a reason to choose or build anything.
+  const restsOnDebate = (why) => /\b(attack|critic|debate)\b[^.]{0,60}\b(rested|could not (break|kill)|couldn't (break|kill)|let it stand|found (it )?holding|tried to break)|\bonly (concept|idea|direction) (whose|that|the critic)/i.test(why ?? '');
+  if (role === 'judge' && s.phase === 'choose') {
+    const standing = s.standing ?? ids;
+    // The best scored ideas still standing go on, up to three: the judge's choice must be exactly those.
+    const want = Math.min(MAX_CONCEPTS, standing.length);
+    const chosen = Array.isArray(data.chosen) ? data.chosen : [];
+    if (chosen.length !== want || new Set(chosen).size !== chosen.length || chosen.some((id) => !standing.includes(id))) e.push(`chosen: the ${want} best scored ideas still standing, as a list of ids (from ${standing.join(', ')})`);
+    if (!Array.isArray(data.rulings)) e.push('rulings: one per idea');
     else {
-      for (const id of ids) if (!data.rulings.some((r) => r.concept === id)) e.push(`rulings: nothing on ${id}`);
+      for (const id of ids) if (!data.rulings.some((r) => r.idea === id)) e.push(`rulings: nothing on ${id}`);
       data.rulings.forEach((r, i) => { if (!RULINGS.includes(r.ruling)) e.push(`rulings[${i}].ruling: ${RULINGS.join(', ')}`); len(r.why, 20, 600, `rulings[${i}].why`, e); });
-      const chosen = data.rulings.find((r) => r.concept === data.chosen);
-      if (chosen && !['survived', 'narrowed'].includes(chosen.ruling)) e.push('chosen: the concept picked must have survived (as proposed or narrowed)');
+      for (const id of chosen) { const r = data.rulings.find((x) => x.idea === id); if (r && !['survived', 'narrowed'].includes(r.ruling)) e.push(`chosen: ${id} must have survived (as proposed or narrowed)`); }
     }
-    // The pick is made by eye, from the scored sketches: the best scored concept is the one built.
-    const sketched = s.sketched ?? [];
-    if (sketched.length) {
-      if (!sketched.includes(data.chosen)) e.push(`chosen: one of the concepts with a sketch (${sketched.join(', ')}): the pick is made from what was seen`);
-      if (!Array.isArray(data.scores)) e.push('scores: one per sketch, from 1 to 10 on design, usability, creativity and content' + (s.goal ? ', and the goal' : ''));
-      else {
-        for (const id of sketched) if (!data.scores.some((x) => x.concept === id)) e.push(`scores: nothing on ${id}`);
-        data.scores.forEach((x, i) => scoreErrors(x, `scores[${i}]`, !!s.goal, e));
-        const best = Math.max(...data.scores.filter((x) => sketched.includes(x.concept)).map((x) => total(x, !!s.goal)));
-        const mine = data.scores.find((x) => x.concept === data.chosen);
-        if (mine && total(mine, !!s.goal) < best - 0.05) e.push(`chosen: ${data.chosen} scores ${total(mine, !!s.goal)}, below the best (${best}). Pick the best scored sketch, or score again what you saw.`);
-      }
+    if (!Array.isArray(data.scores)) e.push('scores: one per idea still standing');
+    else {
+      data.scores.forEach((x, i) => scoreErrors(x, `scores[${i}]`, !!s.goal, e, IDEA_JURY));
+      for (const id of standing) if (!data.scores.some((x) => x.idea === id)) e.push(`scores: nothing on ${id}`);
+      const totalOf = (id) => { const x = data.scores.find((y) => y.idea === id); return x ? ideaTotal(x, !!s.goal) : 0; };
+      const left = standing.filter((id) => !chosen.includes(id));
+      for (const id of chosen) { const better = left.find((o) => totalOf(o) > totalOf(id) + 0.05); if (better) e.push(`chosen: ${id} scores ${totalOf(id)}, below ${better} (${totalOf(better)}), which was left out. Choose the best scored, or score again.`); }
     }
-    if (s.goal && (!MEETS.includes(data.goal?.meets) || one(data.goal?.why).length < 30)) e.push('goal: { meets: yes | partly | no, why }: does the concept picked reach the person\'s goal, and what would it take');
-    // What the debate could not break is not a reason to build something.
-    if (/\b(attack|critic|debate)\b[^.]{0,60}\b(rested|could not (break|kill)|couldn't (break|kill)|let it stand|found (it )?holding|tried to break)|\bonly concept (whose|that|the critic)/i.test(data.why ?? '')) e.push('why: the pick rests on what the debate could not break. Say why this is the strongest design, from what the sketches showed and the scores.');
-    len(data.why, 40, 900, 'why', e);
-    const c = data.concept ?? {};
-    len(c.name, 3, 60, 'concept.name', e);
-    len(c.idea, 30, 320, 'concept.idea', e);
-    len(c.feeling, 30, 400, 'concept.feeling', e);
-    if (!Array.isArray(c.story) || c.story.length < 3 || c.story.length > 8) e.push('concept.story: three to eight beats, how the idea unfolds as a visitor moves down the first page');
-    if (!Array.isArray(c.palette) || c.palette.length < 2 || c.palette.length > 8 || c.palette.some((p) => !/^#[0-9a-f]{3,8}$/i.test(p.value ?? '') || !p.from)) e.push('concept.palette: two to eight colours, each { name, value: "#rrggbb", from }');
-    if (!Array.isArray(c.type) || !c.type.length || c.type.length > 3) e.push('concept.type: one to three faces, each { role, family, source, why }');
-    len(c.forms, 60, 800, 'concept.forms', e);
-    len(c.imagery, 40, 700, 'concept.imagery', e);
-    if (!Array.isArray(c.motion) || c.motion.length < 3 || c.motion.length > 7 || c.motion.some((m) => !m.what || !m.feels || !m.trigger)) e.push('concept.motion: three to seven movements, each { name, trigger, what, feels, duration, easing }');
-    if (!c.moment?.what) e.push('concept.moment: { what, why }');
-    len(c.hero, 60, 700, 'concept.hero', e);
-    if (!Array.isArray(c.pages) || !c.pages.length) e.push('concept.pages: one to four inner pages, each { page, what }');
-    len(c.voice, 30, 500, 'concept.voice', e);
-    len(c.onlyThem, 30, 320, 'concept.onlyThem', e);
-    if (TYPE_RULE.test(`${c.name ?? ''} ${c.idea ?? ''}`)) e.push('concept: the name or idea is a rule about type size or weight; the concept is the idea behind the site');
+    if (restsOnDebate(data.why)) e.push('why: the choice rests on what the debate could not break. Say why these ideas are the strongest, and what each will grow into.');
+    len(data.why, 40, 1200, 'why', e);
+    // Each idea that may be built is written out as the studio will grow it: the chosen ones, or, when the person
+    // chooses, every idea still standing.
+    const worked = s.chooser === 'person' ? standing : chosen;
+    const list = Array.isArray(data.ideas) ? data.ideas : [];
+    for (const id of worked) {
+      const c = list.find((x) => x.id === id);
+      if (!c) { e.push(`ideas: ${id} written out as the studio will grow it`); continue; }
+      len(c.name, 3, 50, `ideas.${id}.name`, e);
+      len(c.belief, 30, 300, `ideas.${id}.belief`, e);
+      if (!Array.isArray(c.pillars) || c.pillars.length !== 3) e.push(`ideas.${id}.pillars: exactly three`);
+      len(c.metaphor, 60, 600, `ideas.${id}.metaphor`, e);
+      len(c.feeling, 30, 400, `ideas.${id}.feeling`, e);
+      len(c.tagline, 10, 160, `ideas.${id}.tagline`, e);
+      if (s.goal && (!MEETS.includes(c.goal?.meets) || one(c.goal?.why).length < 30)) e.push(`ideas.${id}.goal: { meets: yes | partly | no, why }: can a site grown from it reach the person's goal, and what would it take`);
+    }
     return e;
   }
-  if (role === 'eye') {
-    const filmed = path.join(dir, 'film', 'film.json');
+  if (role === 'judge') {
+    const sketched = s.sketched ?? [];
+    if (Array.isArray(data.scores)) data.scores.forEach((x, i) => scoreErrors(x, `scores[${i}]`, !!s.goal, e));
+    else if (sketched.length) e.push('scores: one per sketch');
+    if (Array.isArray(data.scores)) for (const id of sketched) if (!data.scores.some((x) => x.direction === id)) e.push(`scores: nothing on ${id}`);
+    // One pick for each idea being built: the best scored of its directions.
+    const picks = Array.isArray(data.picks) ? data.picks : [];
+    for (const idea of s.selected ?? []) {
+      const own = directionsOf(s, idea);
+      const seen = own.filter((d) => sketched.includes(d));
+      const among = seen.length ? seen : own;
+      const p = picks.find((x) => x.idea === idea);
+      const at = `picks.${idea}`;
+      if (!p) { e.push(`picks: nothing on ${idea}; one pick for each idea being built, from its directions (${among.join(', ')})`); continue; }
+      if (!among.includes(p.chosen)) e.push(`${at}.chosen: one of the directions of ${idea}${seen.length ? ' with a sketch' : ''} (${among.join(', ')})`);
+      if (seen.length && Array.isArray(data.scores)) {
+        const totalOf = (id) => { const x = data.scores.find((y) => y.direction === id); return x ? total(x, !!s.goal) : 0; };
+        const best = seen.reduce((b, d) => (totalOf(d) > totalOf(b) ? d : b), seen[0]);
+        if (p.chosen && totalOf(p.chosen) < totalOf(best) - 0.05) e.push(`${at}.chosen: ${p.chosen} scores ${totalOf(p.chosen)}, below ${best} (${totalOf(best)}). Pick the best scored sketch of the idea, or score again what you saw.`);
+      }
+      if (s.goal && (!MEETS.includes(p.goal?.meets) || one(p.goal?.why).length < 30)) e.push(`${at}.goal: { meets: yes | partly | no, why }: does the direction picked reach the person's goal, and what would it take`);
+      if (restsOnDebate(p.why)) e.push(`${at}.why: the pick rests on what the debate could not break. Say why this is the strongest design, from what the sketches showed and the scores.`);
+      len(p.why, 40, 900, `${at}.why`, e);
+      e.push(...conceptErrors(p.concept, `${at}.concept`));
+    }
+    for (const p of picks) if (!(s.selected ?? []).includes(p.idea)) e.push(`picks: ${p.idea} is not one of the ideas being built (${(s.selected ?? []).join(', ')})`);
+    return e;
+  }
+  if (baseOf(role) === 'eye') {
+    const filmed = path.join(dir, conceptDir(keyOf(role)), 'film', 'film.json');
     if (fs.existsSync(filmed) && fs.statSync(file).mtimeMs <= fs.statSync(filmed).mtimeMs) return ['look.json is older than the latest film of the page: look at the new film and write it again'];
     if (!['ready', 'revise'].includes(data.verdict)) e.push('verdict: "ready" or "revise"');
     len(data.saw?.business, 10, 400, 'saw.business', e);
     len(data.saw?.feeling, 10, 400, 'saw.feeling', e);
     len(data.saw?.motion, 20, 600, 'saw.motion', e);
+    len(data.saw?.idea, 20, 500, 'saw.idea', e);
     scoreErrors(data.scores, 'scores', !!s.goal, e);
     if (s.goal && (!MEETS.includes(data.goal?.meets) || one(data.goal?.why).length < 20)) e.push('goal: { meets: yes | partly | no, why }: does the page reach the person\'s goal');
     if (data.verdict === 'revise' && (!Array.isArray(data.fixes) || !data.fixes.length || data.fixes.length > 8)) e.push('fixes: one to eight things to change, each one sentence');
@@ -468,7 +580,7 @@ export function deal(s, frame) {
 
 function brief(root, dir, s, role) {
   const seat = SEATS.find((x) => x.role === role);
-  const step = seat ? ({ reply: 'reply', sketch: 'sketch' }[s.phase] ?? 'seat') : (s.phase === 'view' && ['critic', 'visitor'].includes(role) ? 'view' : role);
+  const step = seat ? ({ reply: 'reply', grow: 'grow' }[s.phase] ?? 'seat') : s.phase === 'view' && ['critic', 'visitor'].includes(role) ? 'view' : role === 'judge' && s.phase === 'choose' ? 'choose' : baseOf(role);
   const abs = (rel) => path.resolve(root, rel);
   const out = [fs.readFileSync(path.join(STEPS, `${step}.md`), 'utf8').trim(), ''];
   if (s.goal && !STUDY[role]) out.push('## The person\'s goal', '', `> ${one(s.goal)}`, '', 'Everything in this session works to this goal. The sketches, the pick and the built page are each scored against it, and the judge and the stranger rule on whether it is reached. A concept that is safe, true and tidy but does not reach it has failed.', '');
@@ -479,7 +591,7 @@ function brief(root, dir, s, role) {
   if (s.goal && STUDY[role]) out.push(`- The person's goal for this session (study with it in mind): ${one(s.goal)}`);
   if (s.focus) out.push(`- The part of the site the person wants looked at first: ${one(s.focus)}`);
   const studies = (kinds) => kinds.flatMap((k) => (s.study.kinds[k]?.files ?? []).map((f) => `  - ${k}: ${abs(f)}`));
-  const seesField = ['critic', 'judge', 'builder', 'eye', 'awards', 'trade', 'templates'].includes(role);
+  const seesField = ['critic', 'judge', 'builder', 'eye', 'awards', 'trade', 'templates'].includes(baseOf(role));
   if (!STUDY[role]) {
     const lines = [...new Set(studies(Object.keys(STUDY)))];
     if (lines.length) out.push('- The studies (what the studio understood; read them all):', ...lines);
@@ -487,8 +599,9 @@ function brief(root, dir, s, role) {
     if (fs.existsSync(corr)) out.push(`- What the person corrected in the study (this overrides it): ${corr}`);
   }
   if (seesField && s.study.looks.length) out.push(`- Pictures of honoured, rival and template sites: ${s.study.looks.map(abs).join(', ')}`);
+  if (['framer', ...SEATS.map((x) => x.role), 'bolder', 'critic', 'judge', 'builder'].includes(baseOf(role))) out.push(`- **What a core idea is, and how one grows into a visual world**: five worked examples from other trades, ${EXAMPLES}. Read them before you write: they show the shape, not something to copy.`);
   if (['provocations', ...SEATS.map((x) => x.role), 'bolder', 'critic', 'visitor', 'judge'].includes(role) && fs.existsSync(path.join(dir, 'frame.json'))) out.push(`- The frame (ideal result, contradictions T…, morphological box, line of evolution, "how might we" questions H…): ${path.join(dir, 'frame.json')}`);
-  if (seat && s.phase === 'concepts') {
+  if (seat && s.phase === 'ideas') {
     out.push(`- The provocations (P…), to mine: ${path.join(dir, 'provocations.json')}`);
     const d = s.dealt?.[role];
     if (d) {
@@ -499,48 +612,67 @@ function brief(root, dir, s, role) {
     }
     out.push('', `**Your starting place: ${seat.title}.** ${seat.start}`);
   }
-  const debating = ['critic', 'visitor'].includes(role) && s.phase !== 'view';
-  if (['bolder', 'critic', 'visitor', 'judge'].includes(role) || (seat && ['reply', 'sketch'].includes(s.phase))) out.push(`- The concepts, as they stand now: ${path.join(dir, 'concepts.json')}`);
-  if (['critic', 'visitor', 'judge'].includes(role) || (seat && ['reply', 'sketch'].includes(s.phase))) out.push(`- Each concept taken further by another seat: ${path.join(dir, 'bolder.json')}`);
-  if ((debating && s.round > 1) || role === 'judge' || (seat && ['reply', 'sketch'].includes(s.phase))) out.push(`- The debate (attacks and replies, by round): ${path.join(dir, 'rounds')}`);
-  if (debating) out.push('', `**This is round ${s.round} of at most ${MAX_ROUNDS}.** Write a note on each of these concepts, and only these: ${s.open.join(', ')}.`);
+  const debating = ['critic', 'visitor'].includes(role) && ['attack', 'reply'].includes(s.phase);
+  const onIdeas = ['bolder', 'critic', 'visitor'].includes(role) && !['view'].includes(s.phase) || (role === 'judge' && s.phase === 'choose') || (seat && s.phase === 'reply');
+  if (onIdeas) {
+    out.push(`- The core ideas, as they stand now: ${path.join(dir, 'ideas.json')}`);
+    if (role !== 'bolder') out.push(`- Each idea taken further by another seat: ${path.join(dir, 'bolder.json')}`);
+  }
+  if ((debating && s.round > 1) || (role === 'judge' && s.phase === 'choose') || (seat && s.phase === 'reply')) out.push(`- The debate (attacks and replies, by round): ${path.join(dir, 'rounds')}`);
+  if (role === 'judge' && s.phase === 'choose') {
+    out.push(`- The ideas still standing, among which you choose: ${(s.standing ?? []).join(', ')}. Choose the ${Math.min(MAX_CONCEPTS, (s.standing ?? []).length)} best scored.`);
+    if (s.chooser === 'person') out.push('- **The person chooses** which ideas are built, from your scores and recommendation: write out every idea still standing, not only the ones you choose.');
+  }
+  if (debating) out.push('', `**This is round ${s.round} of at most ${MAX_ROUNDS}.** Write a note on each of these ideas, and only these: ${s.open.join(', ')}.`);
   if (seat && s.phase === 'reply') {
     const owner = bySeat(dir);
-    out.push('', `**Round ${s.round}. Your concepts that were pressed:** ${s.pressed.filter((id) => owner[id] === role).join(', ')}. The attacks are in rounds/r${s.round}-critic.json and rounds/r${s.round}-visitor.json.`);
+    out.push('', `**Round ${s.round}. Your ideas that were pressed:** ${s.pressed.filter((id) => owner[id] === role).join(', ')}. The attacks are in rounds/r${s.round}-critic.json and rounds/r${s.round}-visitor.json.`);
   }
-  const sketchLines = (ids) => ids.map((id) => `  - ${id}: the page ${path.join(dir, 'sketches', id, 'index.html')}; its film (pictures and film.json) ${path.join(dir, 'sketches', id, 'film')}`);
-  if (seat && s.phase === 'sketch') {
-    const mine = sketchesOf(dir, s, role);
-    out.push('', `**Your concepts still standing, one sketch each:** ${mine.join(', ')}. Build each as ${path.join(dir, 'sketches', '<id>', 'index.html')} (pictures in sketches/<id>/assets/). Take each in the form it reached in the debate, or in the form taken further when that is stronger.`);
+  // From the choice on, everyone works on the core ideas chosen: each written out in idea.json.
+  const ideaLine = (id) => { const c = workedIdea(dir, id); return c ? `${id}, "${one(c.name)}": ${one(c.belief)}` : id; };
+  if ((s.selected ?? []).length && !(role === 'judge' && s.phase === 'choose')) out.push(`- **The core ideas being built** (${s.selected.join(', ')}), each written out (name, belief, three pillars, metaphor, feeling, tagline) in ${path.join(dir, 'idea.json')}:`, ...s.selected.map((id) => `  - ${ideaLine(id)}`));
+  if (seat && s.phase === 'grow') {
+    const id = directionOf(s, role);
+    const idea = s.directions[id].idea;
+    out.push('', `**Your direction: ${id}. The idea you grow: ${ideaLine(idea)}** Read it in full in idea.json (the entry with id ${idea}). Write the direction as ${path.join(dir, outOf(s, role))} and build its sketch as ${path.join(dir, 'sketches', id, 'index.html')} (pictures in sketches/${id}/assets/).`, '', `**Grow it from your starting place: ${seat.title}.** ${seat.grow}`);
   }
-  if ((['critic', 'visitor'].includes(role) && s.phase === 'view') || role === 'judge') {
-    if ((s.sketched ?? []).length) out.push('- **The sketches**, each with its film. Look at every picture of the film before you read anything else:', ...sketchLines(s.sketched));
-    else out.push('- No sketch could be built or filmed: judge from the concepts as written, and say so in why.');
+  const sketchLines = (ids) => ids.map((id) => `  - ${id} (grows ${s.directions?.[id]?.idea ?? '?'}): the direction ${path.join(dir, 'directions', `${id}.json`)}; the page ${path.join(dir, 'sketches', id, 'index.html')}; its film (pictures and film.json) ${path.join(dir, 'sketches', id, 'film')}`);
+  if ((['critic', 'visitor'].includes(role) && s.phase === 'view') || (role === 'judge' && s.phase === 'pick')) {
+    if ((s.sketched ?? []).length) out.push('- **The directions and their sketches**, each with its film. Look at every picture of the film before you read anything else:', ...sketchLines(s.sketched));
+    else out.push(`- No sketch could be built or filmed: judge from the directions as written (${path.join(dir, 'directions')}), and say so in why.`);
   }
-  if (role === 'judge' && (s.sketched ?? []).length) out.push(`- How the critic and the visitor's voice scored the sketches: ${path.join(dir, 'view-critic.json')}, ${path.join(dir, 'view-visitor.json')}`);
-  if (['builder', 'eye'].includes(role)) out.push(`- The concept: ${path.join(dir, 'pick.json')}`);
-  if (role === 'builder') {
-    const sk = readJson(path.join(dir, 'pick.json'))?.chosen;
-    if (sk && fs.existsSync(path.join(dir, 'sketches', sk, 'index.html'))) out.push(`- The sketch that won (start from it, keep what made it win): ${path.join(dir, 'sketches', sk, 'index.html')}, and its film ${path.join(dir, 'sketches', sk, 'film')}`);
+  if (role === 'judge' && s.phase === 'pick' && (s.sketched ?? []).length) out.push(`- How the critic and the visitor's voice scored the sketches: ${path.join(dir, 'view-critic.json')}, ${path.join(dir, 'view-visitor.json')}`);
+  const key = keyOf(role);
+  if (['builder', 'eye'].includes(baseOf(role))) {
+    const cd = path.join(dir, conceptDir(key));
+    const sk = (readJson(path.join(dir, 'pick.json'))?.picks ?? []).find((p) => p.idea === key)?.chosen;
+    const b = s.builds?.[key] ?? {};
+    out.push('', `**Your concept: the one built on ${ideaLine(key)}** Its direction, worked out in full, is the entry with idea ${key} in ${path.join(dir, 'pick.json')}. The studio builds ${building(s).length} concept${building(s).length === 1 ? '' : 's'}, each on its own idea; yours is only this one.`);
+    if (baseOf(role) === 'builder') {
+      if (sk && fs.existsSync(path.join(dir, 'sketches', sk, 'index.html'))) out.push(`- The sketch that won (start from it, keep what made it win): ${path.join(dir, 'sketches', sk, 'index.html')}, and its film ${path.join(dir, 'sketches', sk, 'film')}`);
+      out.push(`- Your pages go in ${path.join(cd, 'page')}, pictures in ${path.join(cd, 'page', 'assets')}.`);
+      if (s.phase === 'revise') {
+        out.push(`- **Revision ${b.revisions} of at most ${MAX_REVISIONS}. What the stranger saw, and what to change**: ${path.join(cd, 'look.json')}. Revise the pages you made: change what the look asks, within the concept.`);
+        const blocking = blockingOf(readJson(path.join(cd, 'film', 'film.json')));
+        if (blocking.length) out.push('- **What the film found broken** (each must be gone when you finish; film the page again to see):', ...blocking.map((x) => `  - ${x}`));
+      }
+    } else {
+      out.push(`- The film of the page (look at every picture before you read anything else): ${path.join(cd, 'film')}. What it measured and found: ${path.join(cd, 'film', 'film.json')}. The pages themselves: ${path.join(cd, 'page')}`);
+      if (b.revisions) out.push(`- This is the look after revision ${b.revisions} of at most ${MAX_REVISIONS}. The earlier looks: ${path.join(cd, 'looks')}`);
+    }
   }
-  if (role === 'builder' && s.phase === 'revise') {
-    out.push(`- **Revision ${s.revisions} of at most ${MAX_REVISIONS}. What the stranger saw, and what to change**: ${path.join(dir, 'look.json')}. Revise the pages you made (in page/): change what the look asks, within the concept.`);
-    const blocking = blockingOf(readJson(path.join(dir, 'film', 'film.json')));
-    if (blocking.length) out.push('- **What the film found broken** (each must be gone when you finish; film the page again to see):', ...blocking.map((b) => `  - ${b}`));
-  }
-  if (role === 'eye') out.push(`- The film of the page (look at every picture before you read anything else): ${path.join(dir, 'film')}. What it measured and found: ${path.join(dir, 'film', 'film.json')}. The pages themselves: ${path.join(dir, 'page')}`);
-  if (role === 'eye' && s.revisions) out.push(`- This is the look after revision ${s.revisions} of at most ${MAX_REVISIONS}. The earlier looks: ${path.join(dir, 'looks')}`);
   const says = personSays(root);
   out.push('', '## What the person said (respect every line)', '', ...(says.length ? says : ['- Nothing yet.']));
   out.push('', '## Saving', '');
-  const target = seat && s.phase === 'sketch' ? path.join(dir, 'sketches', '<id>', 'index.html') : path.join(dir, outOf(s, role));
-  out.push(`Write **${target}** with the Write tool${role === 'builder' ? ' (and the inner pages and files it needs in page/)' : seat && s.phase === 'sketch' ? ', one for each of your concepts above' : ''}. Then run:`, '', `    node ${q(SCRIPT)} done --root ${q(root)} --session ${s.id} --role ${role}`, '', 'It checks what you wrote and says what to fix. Fix it and run it again until it says ok. Then reply with one line: what you saved, or what failed.');
+  const growing = seat && s.phase === 'grow';
+  const builder = baseOf(role) === 'builder';
+  out.push(`Write **${path.join(dir, outOf(s, role))}** with the Write tool${builder ? ' (and the inner pages and files it needs beside it)' : growing ? `, and the sketch ${path.join(dir, 'sketches', directionOf(s, role), 'index.html')}` : ''}. Then run:`, '', `    node ${q(SCRIPT)} done --root ${q(root)} --session ${s.id} --role ${role}`, '', 'It checks what you wrote and says what to fix. Fix it and run it again until it says ok. Then reply with one line: what you saved, or what failed.');
   const cmds = [];
-  if (STUDY[role]?.looks || ['critic', 'builder', 'business'].includes(role) || (seat && s.phase === 'reply')) cmds.push(`- Photograph a live page (desktop, long, phone): node ${q(SCRIPT)} look --root ${q(root)} --session ${s.id} --url <https://…>`);
+  if (STUDY[role]?.looks || ['critic', 'business'].includes(role) || builder || (seat && s.phase === 'reply')) cmds.push(`- Photograph a live page (desktop, long, phone): node ${q(SCRIPT)} look --root ${q(root)} --session ${s.id} --url <https://…>`);
   if (['awards', 'trade', 'critic'].includes(role)) cmds.push(`- Read what a live page is built with (libraries, frameworks, fonts, canvases, reduced motion): node ${q(SCRIPT)} probe --root ${q(root)} --session ${s.id} --url <https://…>`);
-  if (role === 'builder' || (seat && s.phase === 'sketch')) {
-    const into = role === 'builder' ? 'page/assets/' : 'sketches/<id>/assets/';
-    const forSketch = role === 'builder' ? '' : ' --sketch <id>';
+  if (builder || growing) {
+    const into = builder ? `${conceptDir(key)}/page/assets/` : `sketches/${directionOf(s, role)}/assets/`;
+    const forSketch = builder ? ` --concept ${key}` : ` --sketch ${directionOf(s, role)}`;
     cmds.push(`- Copy a picture, a font or another file of the project into ${into}: node ${q(SCRIPT)} asset --root ${q(root)} --session ${s.id}${forSketch} --from "<path under the project>" [--as <name>]`);
     cmds.push(`- Film your page as a visitor meets it (moments after it loads, while scrolling, on a 390-pixel phone, with less motion) and check it for what is broken; then look at every picture: node ${q(SCRIPT)} film --root ${q(root)} --session ${s.id}${forSketch}`);
   }
@@ -557,7 +689,8 @@ export function filmFolder(dir, folder, mode) {
   const browser = findBrowser();
   if (!browser) return { errors: ['No Chrome, Edge or Chromium was found: the page cannot be filmed.'], frames: 0, blocking: [] };
   const page = path.join(dir, folder, 'index.html');
-  const out = path.join(dir, folder === 'page' ? 'film' : path.join(folder, 'film'));
+  // A built concept's film sits beside its pages (concepts/I3/film); a sketch's inside its folder.
+  const out = path.join(dir, /(^|\/)page$/.test(folder) ? path.join(path.dirname(folder), 'film') : path.join(folder, 'film'));
   const r = spawnSync(process.execPath, [FILM, '--browser', browser, '--page', page, '--out', out, '--mode', mode], { encoding: 'utf8', timeout: 15 * 60e3, maxBuffer: 16 * 1024 * 1024 });
   let res;
   try { res = JSON.parse(String(r.stdout).trim().split('\n').pop()); } catch { res = { ok: false, errors: [`The film did not finish (exit ${r.status ?? 'timeout'}). ${String(r.stderr ?? '').slice(0, 300)}`] }; }
@@ -581,18 +714,35 @@ function lookAt(dir, url) {
 // What the page is, said plainly: the person must not take a prototype for a finished site.
 export const WHAT_IT_IS = 'The page is a working prototype of the concept, written in code by one agent in a few passes. It shows the idea, the world and the motion. A site that wins Site of the Day also needs art made for it (renders, illustration, photography, type) and several rounds of polish by a designer and a developer; the note says what to commission.';
 
-function handoff(s, pick, look) {
+// The note reads as a design concept is written: the core idea first (its belief, three pillars, the metaphor), then the
+// visual execution with what each colour, face and movement carries of the idea, the impression, and the direction's
+// name and tagline; then what a builder needs.
+function handoff(s, pick, look, worked, sc) {
   const c = pick.concept;
-  const L = [`# ${one(c.name)}`, '', `A design concept for ${s.url ?? 'the site'}, from the design studio session ${s.id}. Open \`page/index.html\` first: the page is the new site; this note says what it means and how to build it.`, ''];
+  const idea = worked ?? {};
+  const L = [`# ${one(idea.name ?? c.name)}`, '', `*${one(c.tagline ?? idea.tagline ?? '')}*`, '', `A design concept for ${s.url ?? 'the site'}, from the design studio session ${s.id}. Open \`page/index.html\` first: the page is the new site; this note says what it means and how to build it.`, ''];
   L.push(`> ${WHAT_IT_IS}`, '');
-  L.push(`**The idea.** ${one(c.idea)}`, '', `**What a visitor should feel.** ${one(c.feeling)}`, '', `**Why only this business.** ${one(c.onlyThem)}`, '');
+  if (idea.belief) {
+    L.push('## Core concept', '', `**${one(idea.name)}.** ${one(idea.belief)}`, '', 'It stands on three things:', '', ...(idea.pillars ?? []).map((p) => `- ${one(p)}`), '');
+    L.push('## Visual metaphor', '', one(idea.metaphor), '', c.metaphor ? one(c.metaphor) : '', '');
+  }
+  L.push('## Visual execution', '');
+  L.push(`- **The world.** ${one(c.forms)}`);
+  L.push(`- **Imagery.** ${one(c.imagery)}`);
+  for (const p of c.palette) L.push(`- **Colour: ${one(p.name)}** (\`${p.value}\`): ${one(p.means ?? p.from)}`);
+  for (const t of c.type) L.push(`- **Type: ${one(t.family)}**, ${one(t.role)}: ${one(t.means ?? t.why)}`);
+  for (const m of c.motion) L.push(`- **Motion: ${one(m.name)}**: ${one(m.means ?? m.feels)}`);
+  L.push('');
+  L.push('## Overall impression', '', one(c.impression ?? c.feeling), '', `**What a visitor should feel.** ${one(c.feeling)}`, '', `**Why only this business.** ${one(c.onlyThem)}`, '');
+  L.push('## Design direction', '', `**${one(c.name)}**  `, `*${one(c.tagline ?? idea.tagline ?? '')}*`, '');
+  L.push('---', '', '# Building it', '');
   if (s.goal) {
     L.push('## Against the goal', '', `The goal: ${one(s.goal)}`, '');
-    if (pick.goal) L.push(`- **The judge, on the concept** (${pick.goal.meets}): ${one(pick.goal.why)}`);
+    if (idea.goal) L.push(`- **The judge, on the core idea** (${idea.goal.meets}): ${one(idea.goal.why)}`);
+    if (pick.goal) L.push(`- **The judge, on the direction** (${pick.goal.meets}): ${one(pick.goal.why)}`);
     if (look?.goal) L.push(`- **The stranger, on the built page** (${look.goal.meets}): ${one(look.goal.why)}`);
     L.push('');
   }
-  const sc = (pick.scores ?? []).find((x) => x.concept === pick.chosen);
   if (sc || look?.scores) {
     const row = (who, x) => `| ${who} | ${x.design} | ${x.usability} | ${x.creativity} | ${x.content} |${s.goal ? ` ${x.goal} |` : ''} ${total(x, !!s.goal)} |`;
     L.push('## Scores', '', 'From 1 to 10, as an awards jury weighs a site (design 40%, usability 30%, creativity 20%, content 10%' + (s.goal ? `, and the goal ${GOAL_WEIGHT * 100}% of the total` : '') + ').', '');
@@ -604,14 +754,13 @@ function handoff(s, pick, look) {
   L.push('## How it unfolds', '', ...c.story.map((b, i) => `${i + 1}. ${one(b)}`), '');
   L.push('## The first screen', '', one(c.hero), '');
   L.push('## Inside', '', ...c.pages.map((p) => `- **${one(p.page)}**: ${one(p.what)}`), '');
-  L.push('## Colour', '', '| Name | Value | Where it comes from |', '|---|---|---|', ...c.palette.map((p) => `| ${one(p.name)} | \`${p.value}\` | ${one(p.from)} |`), '');
-  L.push('## Type', '', ...c.type.map((t) => `- **${one(t.role)}**: ${one(t.family)} (${one(t.source)}). ${one(t.why)}`), '');
-  L.push('## Forms and imagery', '', one(c.forms), '', one(c.imagery), '');
-  L.push('## Motion', '', '| Movement | When | What happens | What it makes you feel | Duration | Easing |', '|---|---|---|---|---|---|', ...c.motion.map((m) => `| ${one(m.name)} | ${one(m.trigger)} | ${one(m.what)} | ${one(m.feels)} | ${one(m.duration)} | ${one(m.easing)} |`), '');
+  L.push('## Colour', '', '| Name | Value | What of the idea it carries |', '|---|---|---|', ...c.palette.map((p) => `| ${one(p.name)} | \`${p.value}\` | ${one(p.means ?? p.from)} |`), '');
+  L.push('## Type', '', ...c.type.map((t) => `- **${one(t.role)}**: ${one(t.family)}${t.source ? ` (${one(t.source)})` : ''}. ${one(t.means ?? t.why)}`), '');
+  L.push('## Motion', '', '| Movement | When | What happens | What of the idea it carries | What it makes you feel | Duration | Easing |', '|---|---|---|---|---|---|---|', ...c.motion.map((m) => `| ${one(m.name)} | ${one(m.trigger)} | ${one(m.what)} | ${one(m.means)} | ${one(m.feels)} | ${one(m.duration)} | ${one(m.easing)} |`), '');
   L.push(`**The moment people will tell someone about.** ${one(c.moment.what)}${c.moment.why ? ` ${one(c.moment.why)}` : ''}`, '');
   L.push('## Voice', '', one(c.voice), '');
   if (c.needs?.length) L.push('## What the business must supply or commission', '', ...c.needs.map((n) => `- ${one(n)}`), '');
-  if (pick.borrowed?.length) L.push('## Taken from the other concepts', '', ...pick.borrowed.map((b) => `- ${one(b.what)}`), '');
+  if (pick.borrowed?.length) L.push('## Taken from the other directions', '', ...pick.borrowed.map((b) => `- ${one(b.what)}`), '');
   const left = blockingOf(look?.film);
   if (left.length) L.push('## Still broken on the page', '', 'The film found these after the last revision; fix them before anyone judges the page:', '', ...left.map((b) => `- ${b}`), '');
   return `${L.join('\n')}\n`;
@@ -620,18 +769,24 @@ function handoff(s, pick, look) {
 // ---- The record of the session, written only when asked ----
 
 function record(root, dir, s) {
-  const all = concepts(dir);
+  const all = ideas(dir);
   const owner = bySeat(dir);
   const frame = readJson(path.join(dir, 'frame.json'));
   const prov = readJson(path.join(dir, 'provocations.json'));
   const bolder = readJson(path.join(dir, 'bolder.json'), { takes: [] });
   const pick = readJson(path.join(dir, 'pick.json'));
+  const core = readJson(path.join(dir, 'idea.json'));
   const views = { critic: readJson(path.join(dir, 'view-critic.json')), visitor: readJson(path.join(dir, 'view-visitor.json')) };
   const rounds = fs.existsSync(path.join(dir, 'rounds')) ? fs.readdirSync(path.join(dir, 'rounds')).sort().map((f) => ({ f, d: readJson(path.join(dir, 'rounds', f)) })) : [];
   const seatTitle = (r) => SEATS.find((x) => x.role === r)?.title ?? r;
   const H = [];
-  H.push(`<h1>Design studio · ${esc(s.id)}</h1><p class="lead">${esc(s.url ?? '')} — the record of the session: what was studied, how the problem was set, every concept, the debate and the rulings.</p>`);
-  if (pick) H.push(`<section class="pick"><h2>The concept picked: ${esc(pick.concept.name)}</h2><p><b>${esc(pick.concept.idea)}</b></p><p>${esc(pick.concept.feeling)}</p><p>${esc(pick.why)}</p></section>`);
+  H.push(`<h1>Design studio · ${esc(s.id)}</h1><p class="lead">${esc(s.url ?? '')} — the record of the session: what was studied, how the problem was set, every core idea, the debate, the ideas chosen, the directions they grew into and the picks.</p>`);
+  if (core) H.push(`<p class="pick"><i>${esc(core.why)}</i>${s.chooser === 'person' ? ' The person chose which ideas to build.' : ''}</p>`);
+  for (const id of s.selected ?? []) {
+    const w = (core?.ideas ?? []).find((x) => x.id === id);
+    const p = (pick?.picks ?? []).find((x) => x.idea === id);
+    if (w) H.push(`<section class="pick"><h2>The core idea ${esc(id)}: ${esc(w.name)}</h2><p><b>${esc(w.belief)}</b></p><ul>${(w.pillars ?? []).map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p>${esc(w.metaphor)}</p>${p ? `<h3>Built in the direction ${esc(p.chosen)}: ${esc(p.concept?.name)}</h3><p><b>${esc(p.concept?.tagline)}</b></p><p>${esc(p.why)}</p>` : ''}</section>`);
+  }
   H.push('<h2>What was studied</h2><ul>', ...Object.entries(s.study.kinds).map(([k, v]) => `<li><b>${esc(k)}</b>: ${v ? `${v.files.map(esc).join(', ')}${v.from !== s.id ? ` (from session ${esc(v.from)})` : ''}` : 'not studied'}</li>`), '</ul>');
   if (frame) {
     H.push(`<h2>The frame</h2><p><b>Ideal result.</b> ${esc(frame.ideal)}</p><h3>Contradictions</h3><ul>${frame.contradictions.map((c) => `<li><b>${esc(c.id)}</b> ${esc(c.want)}, but then ${esc(c.butThen)}. <i>${esc(c.separate)}</i></li>`).join('')}</ul>`);
@@ -639,25 +794,35 @@ function record(root, dir, s) {
     H.push(`<h3>Morphological box</h3><table>${frame.morphology.map((d) => `<tr><th>${esc(d.name)}</th>${d.options.map((o, i) => `<td${i === d.now ? ' class="now"' : ''}>${esc(o)}</td>`).join('')}</tr>`).join('')}</table><p><b>Line of evolution.</b> ${esc(frame.evolution.now)} → ${esc(frame.evolution.next)}</p>`);
   }
   if (prov) H.push(`<h2>Provocations</h2><ul>${prov.provocations.map((p) => `<li><b>${esc(p.id)}</b> ${esc(p.text)} <i>(${esc(p.kind)})</i></li>`).join('')}</ul>`);
-  H.push('<h2>Every concept</h2>');
+  H.push('<h2>Every core idea</h2>');
   for (const c of all) {
-    const ruling = pick?.rulings?.find((r) => r.concept === c.id);
-    const take = bolder.takes.find((t) => t.concept === c.id);
+    const ruling = core?.rulings?.find((r) => r.idea === c.id);
+    const take = bolder.takes.find((t) => t.idea === c.id);
     H.push(`<article><h3>${esc(c.id)} · ${esc(c.name)} <small>${esc(seatTitle(owner[c.id]))}${ruling ? ` · <b>${esc(ruling.ruling)}</b>` : ''}</small></h3>`);
-    H.push(`<p><b>${esc(c.idea)}</b></p><dl>${['feeling', 'world', 'motion', 'moment', 'hero', 'inside', 'type', 'onlyThem'].map((k) => `<dt>${k}</dt><dd>${esc(c[k])}</dd>`).join('')}</dl>`);
+    H.push(`<p><b>${esc(c.belief)}</b></p><ul>${(c.pillars ?? []).map((p) => `<li>${esc(p)}</li>`).join('')}</ul><dl>${['metaphor', 'feeling', 'see', 'onlyThem'].map((k) => `<dt>${k}</dt><dd>${esc(c[k])}</dd>`).join('')}</dl>`);
     if (c.priorArt) H.push(`<p class="small"><b>Prior art (${esc(c.priorArt.exists)}).</b> ${esc(c.priorArt.searched)} ${esc(c.priorArt.nearest ?? '')} ${esc(c.priorArt.difference ?? '')}</p>`);
-    if (take) H.push(`<p class="small"><b>Taken further.</b> ${esc(take.text)} <i>${esc(take.bigger.idea)}</i></p>`);
+    if (take) H.push(`<p class="small"><b>Taken further.</b> ${esc(take.text)} <i>${esc(take.bigger.belief)}</i></p>`);
     for (const { f, d } of rounds) {
-      for (const n of d?.notes ?? []) if (n.concept === c.id) H.push(`<p class="small"><b>${esc(f.replace('.json', ''))}</b>${n.flags?.length ? ` [${n.flags.map(esc).join(', ')}]` : ''}: ${esc(n.says)}</p>`);
-      for (const r of d?.replies ?? []) if (r.concept === c.id) H.push(`<p class="small"><b>${esc(f.replace('.json', ''))} · ${esc(r.stance)}</b>: ${esc(r.says)}</p>`);
+      for (const n of d?.notes ?? []) if (n.idea === c.id) H.push(`<p class="small"><b>${esc(f.replace('.json', ''))}</b>${n.flags?.length ? ` [${n.flags.map(esc).join(', ')}]` : ''}: ${esc(n.says)}</p>`);
+      for (const r of d?.replies ?? []) if (r.idea === c.id) H.push(`<p class="small"><b>${esc(f.replace('.json', ''))} · ${esc(r.stance)}</b>: ${esc(r.says)}</p>`);
     }
+    const sc = (core?.scores ?? []).find((x) => x.idea === c.id);
+    if (sc) H.push(`<p class="small"><b>The judge's score.</b> visual ${sc.visual}, own ${sc.own}, fresh ${sc.fresh}, clear ${sc.clear}${s.goal ? `, goal ${sc.goal}` : ''}: ${ideaTotal(sc, !!s.goal)}</p>`);
+    if (ruling) H.push(`<p class="small"><b>Ruling.</b> ${esc(ruling.why)}</p>`);
+    H.push('</article>');
+  }
+  if (Object.keys(s.directions ?? {}).length) H.push('<h2>The directions the ideas grew into</h2>');
+  for (const [id, { seat, idea }] of Object.entries(s.directions ?? {})) {
+    const d = readJson(path.join(dir, 'directions', `${id}.json`));
+    if (!d) continue;
+    H.push(`<article><h3>${esc(id)} · ${esc(d.name)} <small>${esc(seatTitle(seat))} · grows ${esc(idea)}</small></h3><p><b>${esc(d.tagline)}</b></p><dl>${['metaphor', 'world', 'forms', 'imagery', 'moment', 'hero'].map((k) => `<dt>${k}</dt><dd>${esc(d[k])}</dd>`).join('')}</dl>`);
+    H.push(`<ul class="small">${[...(d.colour ?? []).map((x) => `colour ${x.name} ${x.value}: ${x.means}`), ...(d.type ?? []).map((x) => `type ${x.family} (${x.role}): ${x.means}`), ...(d.motion ?? []).map((x) => `motion ${x.name}: ${x.means}`)].map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`);
     for (const who of ['critic', 'visitor']) {
-      const v = (views[who]?.scores ?? []).find((x) => x.concept === c.id);
+      const v = (views[who]?.scores ?? []).find((x) => x.direction === id);
       if (v) H.push(`<p class="small"><b>The sketch, seen by the ${who === 'critic' ? 'critic' : 'visitor\'s voice'}</b> (${total(v, !!s.goal)}): ${esc(v.saw)} <i>Best: ${esc(v.best)} Worst: ${esc(v.worst)}</i></p>`);
     }
-    const sc = (pick?.scores ?? []).find((x) => x.concept === c.id);
+    const sc = (pick?.scores ?? []).find((x) => x.direction === id);
     if (sc) H.push(`<p class="small"><b>The judge's score.</b> design ${sc.design}, usability ${sc.usability}, creativity ${sc.creativity}, content ${sc.content}${s.goal ? `, goal ${sc.goal}` : ''}: ${total(sc, !!s.goal)}</p>`);
-    if (ruling) H.push(`<p class="small"><b>Ruling.</b> ${esc(ruling.why)}</p>`);
     H.push('</article>');
   }
   const css = 'body{font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 24px;color:#1b1b1b}h1{font-size:30px}h2{margin-top:40px;border-top:2px solid #222;padding-top:12px}article{border-top:1px solid #ccc;padding:12px 0;break-inside:avoid-page}small{font-weight:400;color:#666}dt{font-weight:600;font-size:12px;text-transform:uppercase;color:#555}dd{margin:0 0 6px}.small{font-size:13px;color:#333}.lead{color:#555}.pick{background:#f4f1ea;padding:12px 18px}table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #ccc;padding:4px 6px;text-align:left}td.now{background:#ffe9b3}';
@@ -678,16 +843,24 @@ function nextLine(root, dir, s) {
     }
     case 'frame': return `The frame: ${start}`;
     case 'provoke': return waiting.length ? `Provocations: ${start}` : 'Optionally show the person "show --what frame" and ask which questions and contradictions matter most ("framings --pick H2,T1"); then run "next" to deal the cards.';
-    case 'concepts': return `Concepts: ${start}`;
-    case 'bolder': return `Every concept is taken further before anyone attacks it: ${start}`;
-    case 'attack': return `Round ${s.round}, attack (${s.open.length} concepts open): ${start}`;
-    case 'reply': return `Round ${s.round}, reply (${s.pressed.length} concepts pressed): ${start}`;
-    case 'sketch': return `Sketches: each seat builds the first screen of its concepts still standing (${(s.standing ?? []).join(', ')}). ${start} "next" films them (allow a minute or two per sketch).`;
+    case 'ideas': return `Core ideas, no visuals yet: ${start}`;
+    case 'bolder': return `Every idea is taken further before anyone attacks it: ${start}`;
+    case 'attack': return `Round ${s.round}, attack (${s.open.length} ideas open): ${start}`;
+    case 'reply': return `Round ${s.round}, reply (${s.pressed.length} ideas pressed): ${start}`;
+    case 'choose': {
+      if (waiting.length) return `The judge scores the ideas still standing (${(s.standing ?? []).join(', ')}), rules on every idea and chooses up to ${MAX_CONCEPTS} to build: ${start}`;
+      if (s.chooser === 'person' && !(s.selected ?? []).length) return 'The person chooses which ideas to build. Show them "show --what ideas" (every idea still standing, scored, with the judge\'s choice) and ask which one to three to build, or whether to go with the judge\'s choice. Save their answer with "select --ideas I2,I5" (or "select --judge"), then run "next".';
+      return 'The ideas to build are chosen: run "next".';
+    }
+    case 'grow': {
+      const names = (s.selected ?? []).map((id) => { const c = workedIdea(dir, id); return c ? `${id} "${one(c.name)}"` : id; });
+      return `Building ${names.length} core idea${names.length === 1 ? '' : 's'}: ${names.join(', ')}. Every seat grows one of them into a visual direction and builds its sketch (${Object.entries(s.directions ?? {}).map(([d, x]) => `${d}→${x.idea}`).join(', ')}). ${start} "next" films them (allow a minute or two per sketch).`;
+    }
     case 'view': return `The critic and the visitor's voice score the ${(s.sketched ?? []).length} filmed sketches: ${start}`;
-    case 'pick': return `The judge scores every sketch, rules on every concept and picks the best scored: ${start}`;
-    case 'build': return `The page: ${start} "next" films it (allow five minutes).`;
-    case 'look': return `A stranger looks at the film of the page: ${start}`;
-    case 'revise': return `Revision ${s.revisions} of at most ${MAX_REVISIONS}, from the look and the film: ${start} "next" films it again.`;
+    case 'pick': return `The judge scores every sketch and picks the best scored direction of each idea being built (${(s.selected ?? []).join(', ')}): ${start}`;
+    case 'build': return `The concepts (${building(s, 'build').join(', ')}), one builder each: ${start} "next" films them (allow five minutes each).`;
+    case 'look': return `A stranger looks at the film of each concept (${building(s, 'look').join(', ')}): ${start}`;
+    case 'revise': return `Revisions (${building(s, 'revise').map((k) => `${k}: ${s.builds[k].revisions} of at most ${MAX_REVISIONS}`).join(', ')}), from the look and the film: ${start} "next" films them again.`;
     case 'done': return 'Done. Run "close" for the result.';
     default: return '';
   }
@@ -724,123 +897,167 @@ function advance(root, dir, s, o, warnings) {
         if (!p.provocations[0].id) writeJson(path.join(dir, 'provocations.json'), { provocations: number(p.provocations, 'P') });
       } else { warnings.push('No provocations: the seats propose without them.'); writeJson(path.join(dir, 'provocations.json'), { provocations: [] }); }
       s.dealt = deal(s, readJson(path.join(dir, 'frame.json')));
-      s.phase = 'concepts';
+      s.phase = 'ideas';
       return [];
     }
-    case 'concepts': {
+    case 'ideas': {
       const all = [];
       for (const seat of SEATS) {
         if (check(root, dir, s, seat.role).length) { warnings.push(`${seat.title} left out: it did not finish.`); continue; }
-        for (const c of readJson(path.join(dir, outOf(s, seat.role))).concepts) all.push({ id: `C${all.length + 1}`, seat: seat.role, ...c });
+        for (const c of readJson(path.join(dir, outOf(s, seat.role))).ideas) all.push({ id: `I${all.length + 1}`, seat: seat.role, ...c });
       }
-      if (all.length < 3) return ['Fewer than three concepts: start the seats that did not finish.'];
-      // The critics and the judge see the concepts without the seat that proposed them.
-      writeJson(path.join(dir, 'concepts.json'), { concepts: all.map(({ seat, ...c }) => c) });
-      writeJson(path.join(dir, 'concepts-by-seat.json'), { seats: all.map((c) => ({ id: c.id, seat: c.seat })) });
+      if (all.length < 3) return ['Fewer than three ideas: start the seats that did not finish.'];
+      // The critics and the judge see the ideas without the seat that proposed them.
+      writeJson(path.join(dir, 'ideas.json'), { ideas: all.map(({ seat, ...c }) => c) });
+      writeJson(path.join(dir, 'ideas-by-seat.json'), { seats: all.map((c) => ({ id: c.id, seat: c.seat })) });
       s.phase = 'bolder';
       return [];
     }
     case 'bolder':
-      if (check(root, dir, s, 'bolder').length) warnings.push('No concept was taken further.');
-      Object.assign(s, { phase: 'attack', round: 1, open: concepts(dir).map((c) => c.id), pressed: [] });
+      if (check(root, dir, s, 'bolder').length) warnings.push('No idea was taken further.');
+      Object.assign(s, { phase: 'attack', round: 1, open: ideas(dir).map((c) => c.id), pressed: [] });
       return [];
     case 'attack': {
       const said = ['critic', 'visitor'].filter((r) => !check(root, dir, s, r).length).map((r) => readJson(path.join(dir, outOf(s, r))));
       if (!said.length) return ['Nobody attacked: start the critic and the visitor\'s voice.'];
-      const pressed = s.open.filter((id) => said.some((d) => d.notes.some((n) => n.concept === id && n.presses)));
+      const pressed = s.open.filter((id) => said.some((d) => d.notes.some((n) => n.idea === id && n.presses)));
       s.closed = [...(s.closed ?? []), ...s.open.filter((id) => !pressed.includes(id)).map((id) => ({ id, round: s.round, why: 'the attack rests' }))];
-      if (!pressed.length) { s.open = []; toSketch(dir, s); return []; }
+      if (!pressed.length) { s.open = []; toChoose(dir, s); return []; }
       Object.assign(s, { phase: 'reply', pressed });
       return [];
     }
     case 'reply': {
       const owner = bySeat(dir);
-      const all = concepts(dir);
+      const all = ideas(dir);
       const stillOpen = [];
       for (const id of s.pressed) {
         const seat = owner[id];
-        const reply = !check(root, dir, s, seat).length ? readJson(path.join(dir, outOf(s, seat))).replies.find((r) => r.concept === id) : null;
+        const reply = !check(root, dir, s, seat).length ? readJson(path.join(dir, outOf(s, seat))).replies.find((r) => r.idea === id) : null;
         const c = all.find((x) => x.id === id);
         if (!reply) { s.closed.push({ id, round: s.round, why: 'the attack went unanswered' }); continue; }
         c.history = [...(c.history ?? []), { round: s.round, stance: reply.stance }];
         if (reply.stance === 'concede') { s.closed.push({ id, round: s.round, why: 'conceded' }); continue; }
-        if (reply.stance === 'narrow') Object.assign(c, Object.fromEntries(Object.entries(reply.change).filter(([k]) => ['name', 'idea', 'feeling', 'world', 'motion', 'moment', 'hero', 'inside', 'type', 'onlyThem'].includes(k))), { narrowed: true });
+        if (reply.stance === 'narrow') Object.assign(c, Object.fromEntries(Object.entries(reply.change).filter(([k]) => ['name', 'belief', 'pillars', 'metaphor', 'feeling', 'see', 'onlyThem'].includes(k))), { narrowed: true });
         stillOpen.push(id);
       }
-      writeJson(path.join(dir, 'concepts.json'), { concepts: all });
+      writeJson(path.join(dir, 'ideas.json'), { ideas: all });
       if (s.round >= MAX_ROUNDS || !stillOpen.length) {
         s.closed.push(...stillOpen.map((id) => ({ id, round: s.round, why: 'the last round is over' })));
         Object.assign(s, { open: [], pressed: [] });
-        toSketch(dir, s);
+        toChoose(dir, s);
       } else Object.assign(s, { phase: 'attack', round: s.round + 1, open: stillOpen, pressed: [] });
       return [];
     }
-    case 'sketch': {
-      const owner = bySeat(dir);
+    case 'choose': {
+      if (check(root, dir, s, 'judge').length) return ['The judge has not chosen: start the judge again. Nothing is grown without it.'];
+      // By default the judge's choice is built; when the person chooses, nothing goes on until they have.
+      if (s.chooser === 'person') {
+        if (!(s.selected ?? []).length) return ['The person has not chosen which ideas to build: show them "show --what ideas", ask, and save their answer with "select".'];
+      } else s.selected = readJson(path.join(dir, 'idea.json')).chosen;
+      // Every seat grows one of the ideas, each from its own starting place: D1, D2, … in the order of the seats, the
+      // ideas dealt in turn.
+      s.directions = Object.fromEntries(SEATS.map((seat, i) => [`D${i + 1}`, { seat: seat.role, idea: s.selected[i % s.selected.length] }]));
+      s.phase = 'grow';
+      return [];
+    }
+    case 'grow': {
       s.sketched = [];
-      for (const id of s.standing) {
-        if (pageErrors(dir, `sketches/${id}`).length) { warnings.push(`No sketch of ${id}: ${owner[id]} did not finish it.`); continue; }
+      for (const [id, { seat }] of Object.entries(s.directions)) {
+        if (check(root, dir, s, seat).length) { warnings.push(`No direction ${id}: the seat of ${seat} did not finish it.`); continue; }
         const film = filmFolder(dir, `sketches/${id}`, 'sketch');
         if (film.errors.length) warnings.push(`${id}: ${film.errors.join('; ')}`);
         s.sketched.push(id);
       }
       if (s.sketched.length && !fs.existsSync(path.join(dir, 'sketches', s.sketched[0], 'film', 'film.json'))) warnings.push('The sketches could not be filmed: the critic, the visitor\'s voice and the judge read their code instead of seeing them.');
       s.phase = s.sketched.length ? 'view' : 'pick';
-      if (!s.sketched.length) warnings.push('No concept was sketched: the judge picks from the concepts as written.');
+      if (!s.sketched.length) warnings.push('No direction was sketched: the judge picks from the directions as written.');
       return [];
     }
     case 'view':
       if (['critic', 'visitor'].every((r) => check(root, dir, s, r).length)) warnings.push('Nobody scored the sketches: the judge scores them alone.');
       s.phase = 'pick';
       return [];
-    case 'pick':
+    case 'pick': {
       if (check(root, dir, s, 'judge').length) return ['The judge has not picked: start the judge again. A concept cannot be built without its pick.'];
+      const picked = (readJson(path.join(dir, 'pick.json')).picks ?? []).map((p) => p.idea);
+      s.builds = Object.fromEntries(picked.map((k) => [k, { state: 'build', revisions: 0 }]));
       s.phase = 'build';
       return [];
+    }
+    // Every concept is built, filmed and looked at on its own; the phase moves on when every concept has.
     case 'build':
     case 'revise': {
-      if (check(root, dir, s, 'builder').length) return ['There is no page that passes its check: start the builder again.'];
-      const film = filmFolder(dir, 'page', 'full');
-      if (film.errors.length) warnings.push(...film.errors);
-      if (!film.frames) {
-        warnings.push('The page could not be filmed, so nobody looked at it as a stranger.');
-        s.phase = 'done';
-      } else s.phase = 'look';
+      const mine = building(s, s.phase);
+      for (const k of mine) {
+        if (check(root, dir, s, `builder:${k}`).length) {
+          if (s.phase === 'build') { warnings.push(`The concept built on ${k} has no page that passes its check: it is left out.`); s.builds[k].state = 'left out'; continue; }
+          warnings.push(`The revision of ${k} did not pass its check: the last version stands.`);
+        }
+        const film = filmFolder(dir, `${conceptDir(k)}/page`, 'full');
+        if (film.errors.length) warnings.push(...film.errors.map((x) => `${k}: ${x}`));
+        if (!film.frames) { warnings.push(`The concept built on ${k} could not be filmed, so nobody looked at it as a stranger.`); s.builds[k].state = 'done'; } else s.builds[k].state = 'look';
+      }
+      if (!building(s).some((k) => ['look', 'done'].includes(s.builds[k].state))) return ['No concept has a page that passes its check: start the builders again.'];
+      s.phase = building(s, 'look').length ? 'look' : 'done';
       return [];
     }
     case 'look': {
-      const look = readJson(path.join(dir, 'look.json'));
-      // Every look is kept, so the next one can see what was asked before.
-      writeJson(path.join(dir, 'looks', `look-${s.revisions ?? 0}.json`), look);
-      const broken = blockingOf(readJson(path.join(dir, 'film', 'film.json')));
-      const again = look?.verdict === 'revise' || broken.length;
-      if (again && (s.revisions ?? 0) < MAX_REVISIONS) {
-        s.revisions = (s.revisions ?? 0) + 1;
-        s.phase = 'revise';
-      } else {
-        if (broken.length) warnings.push(`After ${s.revisions ?? 0} revisions the film still finds ${broken.length} thing(s) broken; they are listed in the note.`);
-        s.phase = 'done';
+      for (const k of building(s, 'look')) {
+        const cd = path.join(dir, conceptDir(k));
+        const look = readJson(path.join(cd, 'look.json'));
+        const b = s.builds[k];
+        // Every look is kept, so the next one can see what was asked before.
+        writeJson(path.join(cd, 'looks', `look-${b.revisions}.json`), look);
+        const broken = blockingOf(readJson(path.join(cd, 'film', 'film.json')));
+        if ((look?.verdict === 'revise' || broken.length) && b.revisions < MAX_REVISIONS) { b.revisions += 1; b.state = 'revise'; } else {
+          if (broken.length) warnings.push(`${k}: after ${b.revisions} revisions the film still finds ${broken.length} thing(s) broken; they are listed in its note.`);
+          b.state = 'done';
+        }
       }
+      s.phase = building(s, 'revise').length ? 'revise' : 'done';
       return [];
     }
     default: return [`Nothing comes after ${s.phase}: run "close".`];
   }
 }
 
-// When the debate ends: every concept that was not conceded and not left unanswered gets a sketch.
-function toSketch(dir, s) {
+// The note of each concept built, in its own folder.
+function writeNotes(dir, s) {
+  const pick = readJson(path.join(dir, 'pick.json'));
+  for (const p of pick?.picks ?? []) {
+    if (!s.builds?.[p.idea] || s.builds[p.idea].state === 'left out') continue;
+    const cd = path.join(dir, conceptDir(p.idea));
+    const look = readJson(path.join(cd, 'look.json'));
+    const sc = (pick.scores ?? []).find((x) => x.direction === p.chosen);
+    fs.mkdirSync(cd, { recursive: true });
+    fs.writeFileSync(path.join(cd, 'concept.md'), handoff(s, p, { ...(look ?? {}), film: readJson(path.join(cd, 'film', 'film.json')) }, workedIdea(dir, p.idea), sc));
+  }
+}
+
+// When the debate ends: every idea that was not conceded and not left unanswered is still standing, and the judge
+// chooses among them. When every idea fell, the judge chooses among all of them and says so.
+function toChoose(dir, s) {
   const gone = new Set((s.closed ?? []).filter((c) => /conceded|unanswered/.test(c.why)).map((c) => c.id));
-  s.standing = concepts(dir).map((c) => c.id).filter((id) => !gone.has(id));
-  s.phase = s.standing.length ? 'sketch' : 'pick';
+  const all = ideas(dir).map((c) => c.id);
+  s.standing = all.filter((id) => !gone.has(id));
+  if (!s.standing.length) s.standing = all;
+  s.phase = 'choose';
 }
 
 // ---- Commands ----
 
 const rootOf = (o) => path.resolve(typeof o.root === 'string' ? o.root : process.cwd());
+// The folder a command works on: a sketch (--sketch D3) or a built concept's pages (--concept I3).
+const targetOf = (o) => {
+  if (o.sketch !== undefined) return /^D\d+$/.test(String(o.sketch)) ? { path: `sketches/${o.sketch}` } : { error: '--sketch: a direction id such as D3' };
+  if (o.concept !== undefined) return /^I\d+$/.test(String(o.concept)) ? { path: `${conceptDir(o.concept)}/page` } : { error: '--concept: the id of the idea the concept is built on, such as I3' };
+  return { error: 'Say which page: --sketch <D…> or --concept <I…>' };
+};
 
 const COMMANDS = {
   init(o) {
     const root = rootOf(o);
+    if (o.choose !== undefined && !['person', 'judge'].includes(o.choose)) return { ok: false, errors: ['--choose: person (the person chooses which ideas to build) or judge (the default: the best scored are built)'] };
     let id = today();
     for (let n = 2; fs.existsSync(path.join(studioDir(root), id)); n++) id = `${today()}-${n}`;
     const open = sessions(root).map((x) => ({ x, s: readJson(sessionFile(path.join(studioDir(root), x))) })).find((r) => r.s && r.s.phase !== 'done' && !r.s.closedSession && r.s.study?.kinds && (r.s.version ?? 0) >= VERSION);
@@ -852,8 +1069,10 @@ const COMMANDS = {
     const dir = path.join(studioDir(root), id);
     fs.mkdirSync(path.join(dir, 'study'), { recursive: true });
     const s = {
-      id, version: VERSION, createdAt: new Date().toISOString(), phase: 'study', round: 0, open: [], pressed: [], closed: [], studyVersions: {}, revisions: 0,
+      id, version: VERSION, createdAt: new Date().toISOString(), phase: 'study', round: 0, open: [], pressed: [], closed: [], studyVersions: {},
       url: typeof o.url === 'string' ? o.url : null, goal: typeof o.goal === 'string' ? o.goal : null, focus: typeof o.focus === 'string' ? o.focus : null,
+      // Who chooses which ideas are built: the judge (the best scored), unless the person asked to choose.
+      chooser: o.choose === 'person' ? 'person' : 'judge',
       study: { kinds: found.kinds, looks: found.looks },
     };
     if (!s.url) {
@@ -867,7 +1086,7 @@ const COMMANDS = {
     arm({ root, skill: 'studio' });
     const browser = !!findBrowser();
     return {
-      ok: true, session: id, dir, url: s.url, browser,
+      ok: true, session: id, dir, url: s.url, browser, chooser: s.chooser,
       reused: Object.fromEntries(Object.entries(found.kinds).filter(([, v]) => v).map(([k, v]) => [k, v.from])),
       toStudy: Object.keys(STUDY).filter((k) => !found.kinds[k]),
       warnings: browser ? [] : ['No Chrome, Edge or Chromium was found: the scouts cannot photograph or measure sites, and the page will be built but not photographed, so nobody looks at it as a stranger. Tell the person before anything is spent.'],
@@ -929,24 +1148,56 @@ const COMMANDS = {
       if (!f) return { ok: false, errors: ['No frame yet.'] };
       return { markdown: [`**The ideal result.** ${one(f.ideal)}`, '', '**How might we**', ...f.questions.map((x) => `- ${x.id}: ${one(x.text)}`), '', '**Contradictions**', ...f.contradictions.map((c) => `- ${c.id}: ${one(c.want)}, but then ${one(c.butThen)}`)].join('\n') };
     }
+    // The ideas the judge scored, best first: those chosen to build (or, when the person chooses, those they may pick).
+    if (o.what === 'ideas' || o.what === 'idea') {
+      const c = readJson(path.join(dir, 'idea.json'));
+      if (!c) return { ok: false, errors: ['No ideas have been chosen yet.'] };
+      const scoreOf = (id) => (c.scores ?? []).find((x) => x.idea === id);
+      const rows = [...(c.ideas ?? [])].sort((a, b) => ideaTotal(scoreOf(b.id) ?? {}, !!s.goal) - ideaTotal(scoreOf(a.id) ?? {}, !!s.goal));
+      const chosen = s.selected?.length ? s.selected : c.chosen ?? [];
+      const L = [s.selected?.length ? `**Being built:** ${s.selected.join(', ')}` : `**The judge's choice:** ${(c.chosen ?? []).join(', ')}${s.chooser === 'person' ? ' (the person may pick other ideas, one to three)' : ''}`, ''];
+      for (const w of rows) {
+        const sc = scoreOf(w.id);
+        L.push(`### ${w.id} · ${one(w.name)}${chosen.includes(w.id) ? ' ✓' : ''}${sc ? ` (score ${ideaTotal(sc, !!s.goal)})` : ''}`, '', one(w.belief), '', ...w.pillars.map((p) => `- ${one(p)}`), '', `*${one(w.tagline)}*`, '');
+      }
+      return { markdown: L.join('\n') };
+    }
     if (o.what === 'pick') {
       const p = readJson(path.join(dir, 'pick.json'));
       if (!p) return { ok: false, errors: ['No pick yet.'] };
-      return { markdown: `**${one(p.concept.name)}**: ${one(p.concept.idea)}\n\nWhat a visitor should feel: ${one(p.concept.feeling)}` };
+      return { markdown: (p.picks ?? []).map((x) => `**${x.idea} · ${one(x.concept?.name)}**: ${one(x.concept?.tagline)}\n\nWhat a visitor should feel: ${one(x.concept?.feeling)}`).join('\n\n') };
     }
-    return { ok: false, errors: ['Usage: show --what study|frame|pick'] };
+    return { ok: false, errors: ['Usage: show --what study|frame|ideas|pick'] };
+  },
+
+  // The person's choice of which ideas to build (one to three of those still standing), or the judge's (--judge).
+  select(o) {
+    const root = rootOf(o);
+    const { s, dir } = load(root, o.session);
+    const c = readJson(path.join(dir, 'idea.json'));
+    if (s.phase !== 'choose' || !c) return { ok: false, errors: ['Ideas are selected after the judge has scored them, in the choose phase.'] };
+    if (o.judge) { s.selected = c.chosen; save(dir, s); return { ok: true, selected: s.selected, by: 'judge' }; }
+    if (typeof o.ideas !== 'string') return { ok: false, errors: ['Usage: select --ideas I2,I5 (one to three ideas still standing), or select --judge'] };
+    const pick = [...new Set(o.ideas.split(',').map((x) => x.trim()).filter(Boolean))];
+    const bad = pick.filter((id) => !(s.standing ?? []).includes(id) || !(c.ideas ?? []).some((x) => x.id === id));
+    if (!pick.length || pick.length > MAX_CONCEPTS) return { ok: false, errors: [`Choose one to ${MAX_CONCEPTS} ideas.`] };
+    if (bad.length) return { ok: false, errors: [`Not among the ideas still standing: ${bad.join(', ')} (${(s.standing ?? []).join(', ')})`] };
+    s.selected = pick;
+    save(dir, s);
+    return { ok: true, selected: pick, by: 'person' };
   },
 
   asset(o) {
     const root = rootOf(o);
     const { dir } = load(root, o.session);
-    if (typeof o.from !== 'string') return { ok: false, errors: ['Usage: asset --from "<path under the project>" [--as <name>] [--sketch <id>]'] };
+    if (typeof o.from !== 'string') return { ok: false, errors: ['Usage: asset --from "<path under the project>" (--sketch <D…> | --concept <I…>) [--as <name>]'] };
     const from = path.resolve(root, o.from);
     if (!from.startsWith(root + path.sep) || !fs.existsSync(from) || !fs.statSync(from).isFile()) return { ok: false, errors: [`${o.from} is not a file under the project`] };
     if (/[\\/]\.(env|git)\b|[\\/]kb[\\/]/i.test(from)) return { ok: false, errors: ['That file may not be copied into a page.'] };
-    if (o.sketch !== undefined && !/^C\d+$/.test(String(o.sketch))) return { ok: false, errors: ['--sketch: a concept id such as C3'] };
+    const folder = targetOf(o);
+    if (folder.error) return { ok: false, errors: [folder.error] };
     const name = (typeof o.as === 'string' ? o.as : path.basename(from)).replace(/[^a-z0-9._-]+/gi, '-');
-    const to = path.join(dir, o.sketch ? path.join('sketches', o.sketch) : 'page', 'assets', name);
+    const to = path.join(dir, folder.path, 'assets', name);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.copyFileSync(from, to);
     return { ok: true, src: `assets/${name}` };
@@ -968,15 +1219,15 @@ const COMMANDS = {
     try { return { ok: true, url: o.url, ...detectTech(dumpUrl(browser, o.url)), note: 'A library bundled without a trace is not seen: add what the makers\' notes or credits say.' }; } catch (err) { return { ok: false, errors: [err.message] }; }
   },
 
-  // Films the built page, or a sketch with --sketch <id>, and says what it found broken.
+  // Films a sketch (--sketch D3) or a built concept (--concept I3), and says what it found broken.
   film(o) {
     const root = rootOf(o);
     const { dir } = load(root, o.session);
-    if (o.sketch !== undefined && !/^C\d+$/.test(String(o.sketch))) return { ok: false, errors: ['--sketch: a concept id such as C3'] };
-    const folder = o.sketch ? `sketches/${o.sketch}` : 'page';
-    const errors = pageErrors(dir, folder);
+    const folder = targetOf(o);
+    if (folder.error) return { ok: false, errors: [folder.error] };
+    const errors = pageErrors(dir, folder.path);
     if (errors.length) return { ok: false, errors };
-    const r = filmFolder(dir, folder, o.sketch ? 'sketch' : 'full');
+    const r = filmFolder(dir, folder.path, o.sketch ? 'sketch' : 'full');
     return { ok: !r.errors.length, frames: r.frames, folder: r.film ? path.dirname(r.film) : null, broken: r.blocking, errors: r.errors, next: r.blocking.length ? 'Fix what is broken, film again, and look at every picture.' : 'Look at every picture of the film.' };
   },
   shoot(o) { return COMMANDS.film(o); },
@@ -990,10 +1241,7 @@ const COMMANDS = {
     if (waiting.length && !o.force) return { ok: false, errors: [`${waiting.map((t) => t.name).join(', ')} ${waiting.length > 1 ? 'have' : 'has'} not finished: ${waiting.map((t) => `${t.role}: ${check(root, dir, s, t.role)[0]}`).join('; ')}. Start ${waiting.length > 1 ? 'them' : 'it'} again, or pass --force to go on without.`] };
     const errors = advance(root, dir, s, o, warnings);
     if (errors.length) return { ok: false, errors };
-    if (s.phase === 'done') {
-      const look = readJson(path.join(dir, 'look.json'));
-      fs.writeFileSync(path.join(dir, 'concept.md'), handoff(s, readJson(path.join(dir, 'pick.json')), { ...(look ?? {}), film: readJson(path.join(dir, 'film', 'film.json')) }));
-    }
+    if (s.phase === 'done') writeNotes(dir, s);
     s.log = [...(s.log ?? []), { from, to: { phase: s.phase, round: s.round }, at: new Date().toISOString(), forced: !!(o.force && waiting.length), left: waiting.map((t) => t.role) }];
     save(dir, s);
     return { ok: true, from: from.phase, to: s.phase, round: s.round, warnings, next: nextLine(root, dir, s) };
@@ -1031,28 +1279,39 @@ const COMMANDS = {
     if (o.abandon) s.abandoned = true;
     save(dir, s);
     disarm({ root });
-    const look = readJson(path.join(dir, 'look.json'));
     const pick = readJson(path.join(dir, 'pick.json'));
-    const filmDir = path.join(dir, 'film');
-    const frames = fs.existsSync(filmDir) ? fs.readdirSync(filmDir).filter((f) => /\.(jpg|png)$/.test(f)).map((f) => path.join(filmDir, f)) : [];
-    const rulings = Object.fromEntries(RULINGS.map((r) => [r, (pick?.rulings ?? []).filter((x) => x.ruling === r).length]));
-    const chosenScore = (pick?.scores ?? []).find((x) => x.concept === pick?.chosen);
+    const core = readJson(path.join(dir, 'idea.json'));
+    const rulings = Object.fromEntries(RULINGS.map((r) => [r, (core?.rulings ?? []).filter((x) => x.ruling === r).length]));
+    // One entry per concept built, best scored first as the judge saw its sketch.
+    const concepts = (pick?.picks ?? []).filter((p) => s.builds?.[p.idea] && s.builds[p.idea].state !== 'left out').map((p) => {
+      const cd = path.join(dir, conceptDir(p.idea));
+      const look = readJson(path.join(cd, 'look.json'));
+      const w = workedIdea(dir, p.idea);
+      const sc = (pick.scores ?? []).find((x) => x.direction === p.chosen);
+      const frames = fs.existsSync(path.join(cd, 'film')) ? fs.readdirSync(path.join(cd, 'film')).filter((f) => /\.(jpg|png)$/.test(f)).length : 0;
+      return {
+        idea: w ? { id: p.idea, name: w.name, belief: w.belief, pillars: w.pillars, tagline: w.tagline } : { id: p.idea },
+        concept: { direction: p.chosen, name: p.concept?.name, tagline: p.concept?.tagline },
+        page: fs.existsSync(path.join(cd, 'page', 'index.html')) ? path.join(cd, 'page', 'index.html') : null,
+        handoff: fs.existsSync(path.join(cd, 'concept.md')) ? path.join(cd, 'concept.md') : null,
+        film: frames ? { folder: path.join(cd, 'film'), frames } : null,
+        stillBroken: blockingOf(readJson(path.join(cd, 'film', 'film.json'))),
+        look: look ? { verdict: look.verdict, business: look.saw?.business, idea: look.saw?.idea, feeling: look.saw?.feeling, motion: look.saw?.motion, scores: look.scores ? { ...look.scores, total: total(look.scores, !!s.goal) } : null } : null,
+        goal: s.goal ? { idea: w?.goal ?? null, direction: p.goal ?? null, stranger: look?.goal ?? null } : null,
+        pickScore: sc ? { ...sc, total: total(sc, !!s.goal) } : null,
+        revisions: s.builds[p.idea].revisions,
+      };
+    }).sort((a, b) => (b.pickScore?.total ?? 0) - (a.pickScore?.total ?? 0));
     return {
       ok: true,
-      page: fs.existsSync(path.join(dir, 'page', 'index.html')) ? path.join(dir, 'page', 'index.html') : null,
-      concept: pick ? { id: pick.chosen, name: pick.concept.name, idea: pick.concept.idea } : null,
-      handoff: fs.existsSync(path.join(dir, 'concept.md')) ? path.join(dir, 'concept.md') : null,
+      concepts,
+      chosenBy: s.chooser === 'person' ? 'the person' : 'the judge',
       whatItIs: WHAT_IT_IS,
-      film: frames.length ? { folder: filmDir, frames: frames.length } : null,
-      stillBroken: blockingOf(readJson(path.join(filmDir, 'film.json'))),
-      look: look ? { verdict: look.verdict, business: look.saw?.business, feeling: look.saw?.feeling, motion: look.saw?.motion, scores: look.scores ? { ...look.scores, total: total(look.scores, !!s.goal) } : null, goal: look.goal ?? null } : null,
-      goal: s.goal ? { goal: s.goal, judge: pick?.goal ?? null, stranger: look?.goal ?? null } : null,
+      goal: s.goal ?? null,
       sketches: (s.sketched ?? []).length,
-      pickScore: chosenScore ? { ...chosenScore, total: total(chosenScore, !!s.goal) } : null,
-      revisions: s.revisions ?? 0,
-      revised: (s.revisions ?? 0) > 0,
       leftOut: (s.log ?? []).flatMap((l) => l.left ?? []),
-      concepts: concepts(dir).length,
+      ideas: ideas(dir).length,
+      directions: Object.keys(s.directions ?? {}).length,
       rounds: s.round,
       rulings,
       studied: Object.fromEntries(Object.entries(s.study.kinds).map(([k, v]) => [k, v ? (v.from === s.id ? 'new' : `reused from ${v.from}`) : 'missing'])),

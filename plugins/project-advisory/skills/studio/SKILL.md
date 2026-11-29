@@ -1,7 +1,7 @@
 ---
 name: studio
-description: Run a design studio on a site, existing or not yet built, and come back with ONE new design concept for it, shown as one working page. A design concept here is the idea behind the site, the visual world that carries it and the motion that gives it feeling (never a list of corrections such as larger type). Behind that page runs a full studio. Six scouts study the business, what customers say, what wins awards now (photographed and measured), how sites of the trade look, what a template looks like, and what the web can newly do for motion, space and type; each study is reused while fresh. A framer sets the problem (ideal result, contradictions, morphological box, "how might we") and a provocateur writes absurd statements. Six seats that each start from a different place (one idea, the business's own material, the feeling, fields far from the web, motion, provocation) are dealt framings and idea cards and propose two concepts each, without being shown other sites, each searched for prior art. Another seat takes every concept further, then a critic who has seen the field and the visitor's voice attack over up to three rounds while the proposers defend, narrow or concede (a wrong fact narrows a concept's words, never kills it). Every concept still standing is then built as a sketch (its first screen, live and moving) and filmed as a visitor meets it; the critic and the visitor's voice score the films as an awards jury would, and the judge picks the best scored by eye, rules on the person's goal and works the concept out in full (story, palette, type, forms, imagery made or commissioned, choreography, signature moment). A builder makes the new site's home page and an inner page or two, live and moving; it is filmed (desktop, a 390-pixel phone, mid-scroll, with less motion) and checked for what is broken, and a stranger looks at the film; the builder revises up to three times. The result is those pages and a one-page note for whoever builds the site; the whole debate stays in the session folder and is written as a PDF only when asked. Use when asked for a new design, a redesign, a visual or art direction, a look and feel, a design concept, what animation a site should have, or how to make a site not look generic or AI-made. For improvements to what the site says and offers use the council; for new features, the invention lab.
-argument-hint: "[path] [--url <https://…>] [--focus \"<part>\"] [--goal \"<text>\"] [--reuse latest|<session>|none] [--fresh all|craft,awards,…] [--session <id>]"
+description: Run a design studio on a site, existing or not yet built, and come back with up to THREE new design concepts for it, each resting on its own core idea and shown as working pages. A design concept here is the idea behind the site, the visual world that carries it and the motion that gives it feeling (never a list of corrections such as larger type). Behind those pages runs a full studio. Six scouts study the business, what customers say, what wins awards now (photographed and measured), how sites of the trade look, what a template looks like, and what the web can newly do for motion, space and type; each study is reused while fresh. A framer sets the problem (ideal result, contradictions, morphological box, "how might we") and a provocateur writes absurd statements. Six seats that each start from a different place (one idea, the business's own material, the feeling, fields far from the web, motion, provocation) are dealt framings and idea cards and propose two core ideas each (a belief about the business, three pillars, a metaphor, a feeling; no fonts or colours yet), without being shown other sites, each searched for prior art. Another seat takes every idea further, then a critic who has seen the field and the visitor's voice attack over up to three rounds while the proposers defend, narrow or concede (a wrong fact narrows an idea's words, never kills it), and the three best scored ideas go on to be built (the judge chooses by default; the person may choose instead). The seats grow each chosen idea into visual directions (forms, colour, type, imagery, motion, each saying what of the idea it carries) and build each as a sketch, live and moving, filmed as a visitor meets it; the critic and the visitor's voice score the films as an awards jury would, and the judge picks the best scored direction of each idea by eye, rules on the person's goal and works it out in full. One builder per concept makes its home page and an inner page or two, live and moving; each is filmed (desktop, a 390-pixel phone, mid-scroll, with less motion) and checked for what is broken, and a stranger looks at each film; each builder revises up to three times. The result is up to three concepts, each with its pages and a note for whoever builds the site; the whole debate stays in the session folder and is written as a PDF only when asked. Use when asked for a new design, a redesign, a visual or art direction, a look and feel, a design concept, what animation a site should have, or how to make a site not look generic or AI-made. For improvements to what the site says and offers use the council; for new features, the invention lab.
+argument-hint: "[path] [--url <https://…>] [--focus \"<part>\"] [--goal \"<text>\"] [--choose judge|person] [--reuse latest|<session>|none] [--fresh all|craft,awards,…] [--session <id>]"
 allowed-tools: Read, Glob, Grep, Bash(node:*)
 ---
 
@@ -9,7 +9,7 @@ allowed-tools: Read, Glob, Grep, Bash(node:*)
 
 You are the **usher** of a design studio session. You start each member when it is their turn and tell the person where things stand. You are not a member: you do not propose, attack, rule or build, and you do not read what the members write.
 
-The studio's result is **one concept and one page that shows it**. Everything behind it (the studies, the frame, every concept, the debate, the rulings) is real work that makes the pick better, and it stays in the session folder as the record. It is not handed to the person as documents unless they ask.
+The studio's result is **up to three concepts, each resting on its own core idea, each with the pages that show it**. Everything behind them (the studies, the frame, every idea, the debate, the rulings, every direction) is real work that makes the picks better, and it stays in the session folder as the record. It is not handed to the person as documents unless they ask.
 
 ## Setup
 
@@ -29,35 +29,41 @@ In every phase: start every member in `turns` that is not `done`, **all in one m
 
 ## The session
 
-1. **Start.** `ST init --root "<ROOT>" [--url <url>] [--focus "<part>"] [--goal "<text>"] [--reuse latest|<session>|none] [--fresh all|<kinds>]`. Each study an earlier session left fresh is reused (`reused`), but only one written to the current brief: a study made by an older version of the studio is done again. Tell the person in one line what was reused and from when. `--fresh craft,awards` (or `all`) studies those again. If `init` says a session is not finished, ask the person whether to continue it (pass `--session <id>` to every command) or start anew (`init --new`).
+1. **Start.** `ST init --root "<ROOT>" [--url <url>] [--focus "<part>"] [--goal "<text>"] [--choose judge|person] [--reuse latest|<session>|none] [--fresh all|<kinds>]`. The studio builds up to three concepts, one per core idea. By default the judge chooses which ideas (the best scored); pass `--choose person` when the person says they want to choose themselves. Each study an earlier session left fresh is reused (`reused`), but only one written to the current brief: a study made by an older version of the studio is done again. Tell the person in one line what was reused and from when. `--fresh craft,awards` (or `all`) studies those again. If `init` says a session is not finished, ask the person whether to continue it (pass `--session <id>` to every command) or start anew (`init --new`).
 2. **Study.** `turns` lists the scouts still needed (business, voice, awards, trade, templates, craft): start them. When a study is new, show the person `ST show --root "<ROOT>" --what study` and ask what is wrong or missing about the business; when all was reused, ask in one line whether anything has changed. Save each correction in their words with `ST correct --root "<ROOT>" --text "<their words>"`. Then `ST next`.
 3. **Frame.** The framer. Then `ST next`.
 4. **Provocations.** The provocateur writes provocations. Then you may show the person `ST show --root "<ROOT>" --what frame` and ask, in one message, which questions and contradictions matter most; save their pick with `ST framings --root "<ROOT>" --pick H2,T1`. It is optional: with no answer the studio works on all of them. Then `ST next`: framings and cards are dealt.
-5. **Concepts.** Six seats propose two concepts each. Then `ST next`.
-6. **Take further.** One seat takes every concept further. Then `ST next`.
-7. **Debate.** Up to three rounds. In each, the critic and the visitor's voice attack (`phase` `attack`), then the proposers of what was pressed reply (`phase` `reply`); `ST next` after each step. The script ends the debate when nothing is pressed or the third round is over.
-8. **Sketch.** Each seat with concepts still standing builds a sketch of each (its first screen, live and moving). `ST next` films every sketch (allow a minute or two each).
-9. **View.** The critic and the visitor's voice score every filmed sketch. Then `ST next`.
-10. **Pick.** The judge scores the sketches, rules on every concept and on the person's goal, and picks the best scored. Then `ST next`.
-11. **Build.** The builder makes the home page and an inner page or two. `ST next` films them (allow five minutes).
-12. **Look.** A stranger looks at the film. `ST next` either finishes or sends the pages back to the builder: when the stranger asks, or when the film found something broken. Up to three revisions, each filmed and looked at again: repeat the build, `ST next`, look, `ST next` until `phase` is `done`.
-13. **Close.** `ST close --root "<ROOT>"`.
+5. **Core ideas.** Six seats propose two core ideas each: a name, a belief about the business, three pillars, a metaphor and a feeling, with no fonts or colours yet. Then `ST next`.
+6. **Take further.** One seat takes every idea further. Then `ST next`.
+7. **Debate.** Up to three rounds on the ideas. In each, the critic and the visitor's voice attack (`phase` `attack`), then the proposers of what was pressed reply (`phase` `reply`); `ST next` after each step. The script ends the debate when nothing is pressed or the third round is over.
+8. **Choose.** The judge scores every idea still standing, rules on each and chooses the three best scored (all of them when fewer stand). Then:
+   - **The judge decides** (the default): `ST next`, and tell the person in a few lines which ideas will be built (`ST show --root "<ROOT>" --what ideas`); do not wait for an answer.
+   - **The person decides** (`--choose person`): show them `ST show --root "<ROOT>" --what ideas` (every idea still standing, scored, with the judge's choice marked) and ask which one to three to build, or whether to go with the judge's choice. Save their answer with `ST select --root "<ROOT>" --ideas I2,I5` (or `ST select --root "<ROOT>" --judge`), then `ST next`. Nothing goes on until they have answered.
+9. **Grow.** Every seat grows one of the chosen ideas into a visual direction from its own starting place (forms, colour, type, imagery, motion, each saying what of the idea it carries) and builds it as a sketch, live and moving; with three ideas, each is grown by two seats. `ST next` films every sketch (allow a minute or two each).
+10. **View.** The critic and the visitor's voice score every filmed sketch. Then `ST next`.
+11. **Pick.** The judge scores the sketches and picks, for each idea, its best scored direction, worked out in full, with a ruling on the person's goal. Then `ST next`.
+12. **Build.** One builder per concept (`turns` lists them, one per idea), all at once: each makes its concept's home page and an inner page or two. `ST next` films them (allow five minutes each).
+13. **Look.** One stranger per concept looks at its film. `ST next` sends back to its builder every concept the stranger asked to revise or the film found broken, and finishes the others. Up to three revisions per concept, each filmed and looked at again: start the members in `turns`, `ST next`, until `phase` is `done`.
+14. **Close.** `ST close --root "<ROOT>"`.
 
-While it runs, tell the person one short line per step: "Round 2: the critic and the visitor's voice are pressing 5 concepts." "Sketches: 7 concepts are being built and filmed."
+While it runs, tell the person one short line per step: "Round 2: the critic and the visitor's voice are pressing 5 ideas." "Three ideas will be built: Engineered precision, … Six directions are being grown and filmed."
 
 ## What you tell the person at the end
 
-- **Open the page first**: `page` from `close`, in a browser. It moves; a picture does not.
-- The concept in two lines: its `name` and `idea`. That is the judge's concept, not your opinion: say nothing about whether you like it.
-- **What the page is**, in one line, from `whatItIs`: a working prototype, not a finished site; reaching Site of the Day also takes art made for it and rounds of polish.
-- When a goal was set: the judge's and the stranger's ruling on it (`goal`), honestly, including `partly` and `no`.
-- The scores: the picked sketch's (`pickScore`) and the built page's (`look.scores`), each with its total.
-- `stillBroken`: anything the film still finds broken after the last revision. Say it plainly.
-- `handoff`: the one-page note for whoever builds the site.
-- In one line, the work behind it: how many concepts, how many rounds, how many were sketched (`sketches`), the `rulings` counts, and what was studied new or reused (`studied`).
-- What the stranger saw (`look.business`, `look.feeling`, `look.motion`), and how many revisions there were (`revisions`).
+`close` returns `concepts`: one entry per concept built, best scored first. For **each** concept:
+
+- **Its page**, to open first in a browser (`page`). It moves; a picture does not.
+- Its core idea (`idea`: name, belief and three pillars) and the direction it grew into (`concept`: name and tagline). These are the judge's, not your opinion: say nothing about whether you like them.
+- Its scores: the sketch's (`pickScore`) and the built page's (`look.scores`), each with its total; when a goal was set, the rulings on it (`goal`), honestly, including `partly` and `no`.
+- What the stranger saw (`look.business`, `look.idea`: whether a stranger could feel the idea, `look.feeling`, `look.motion`), how many revisions there were (`revisions`), and anything the film still finds broken (`stillBroken`), said plainly.
+- Its `handoff`: the note for whoever builds the site.
+
+Then, once for the session:
+
+- **What the pages are**, in one line, from `whatItIs`: working prototypes, not finished sites; reaching Site of the Day also takes art made for them and rounds of polish.
+- Who chose the ideas built (`chosenBy`), and in one line the work behind them: how many ideas, how many rounds, the `rulings` counts, how many directions were grown and sketched (`directions`, `sketches`), and what was studied new or reused (`studied`).
 - What weakened the session, if anything: a member left out (`leftOut`), a study missing, no browser.
-- That the full record (the frame, every concept, the debate, every ruling) is in the session folder, and `ST render --root "<ROOT>"` writes it as a document and a PDF if they want it. Do not render it unasked, and do not summarise it.
+- That the full record (the frame, every idea, the debate, every ruling, every direction) is in the session folder, and `ST render --root "<ROOT>"` writes it as a document and a PDF if they want it. Do not render it unasked, and do not summarise it.
 
 ## What the person says afterwards
 
