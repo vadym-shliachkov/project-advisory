@@ -20,16 +20,19 @@
 //   view       the critic and the visitor's voice score every sketch from its film, as an awards jury would
 //   pick       the judge scores every sketch and picks the best scored direction, worked out in full
 //   build      a builder makes the new site's home page and an inner page or two, live; it is filmed and checked
-//   look       a stranger looks at the film; the builder revises, up to three times, with a film and a look after each
+//   look       a stranger looks at the film, and a finish reviewer who knows nothing of the concept compares its screens,
+//              among unmarked screens of honoured sites, for how professionally they are made; the builder revises, up
+//              to three times, with a film and both looks after each. A concept that still fails is reported not ready
 //   done       the pages, their film and a one-page note for whoever builds the site
 //
 // Everything the debate says stays in the session folder as its log; `render` writes it as a document (and a PDF)
 // only when the person asks. Members write their own files and run `done --role <role>` to have them checked. Every
 // command prints JSON (Markdown for `brief` and `show`) and exits non-zero on error.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { findBrowser, screenshot, lookSlug, printPdf } from '../../council/scripts/lib/browser.mjs';
 import { addNote, NOTE_KINDS } from '../../council/scripts/lib/notes.mjs';
 import { arm, disarm } from '../../../hooks/guard.mjs';
@@ -46,7 +49,7 @@ const SEATS = JSON.parse(fs.readFileSync(path.join(SKILL, 'references', 'seats.j
 const CARDS = JSON.parse(fs.readFileSync(path.join(SKILL, 'references', 'cards.json'), 'utf8')).cards;
 const MAX_ROUNDS = 3;
 export const MAX_REVISIONS = 3;
-const VERSION = 5;
+const VERSION = 6;
 
 // The studies, each with how long it stays fresh and the version of its brief. A study written to an older brief is
 // studied again: what the studio asks of it changed.
@@ -59,9 +62,12 @@ export const STUDY = {
   craft: { title: 'the craft scan', days: 14, v: 1 },
 };
 
-// How an awards jury weighs a site (design, usability, creativity, content), and how much the person's goal adds when
+// How a site is weighed: what an awards jury looks at (design, usability, creativity, content), how professionally it is
+// made (finish) and whether the people who decide to buy would trust it (fit), and how much the person's goal adds when
 // one was given. Every sketch and the built page are scored on these, from 1 to 10.
-export const JURY = { design: 0.4, usability: 0.3, creativity: 0.2, content: 0.1 };
+export const JURY = { design: 0.25, finish: 0.2, fit: 0.2, usability: 0.15, creativity: 0.1, content: 0.1 };
+// A sketch that looks amateur is not picked while another of the same idea does not.
+export const FINISH_FLOOR = 6;
 const GOAL_WEIGHT = 0.25;
 export function total(score, withGoal) {
   const jury = Object.entries(JURY).reduce((n, [k, w]) => n + w * Number(score[k] ?? 0), 0);
@@ -71,9 +77,75 @@ const scoreErrors = (sc, at, withGoal, e, jury = JURY) => {
   for (const k of [...Object.keys(jury), ...(withGoal ? ['goal'] : [])]) if (!Number.isFinite(sc?.[k]) || sc[k] < 1 || sc[k] > 10) e.push(`${at}.${k}: a score from 1 to 10`);
 };
 
-// How a core idea is weighed before anything is drawn: how much it opens a visual world (can you see it), whether it
-// could only be this business's, whether it is fresh for the trade, and whether it is said at once.
-export const IDEA_JURY = { visual: 0.3, own: 0.3, fresh: 0.25, clear: 0.15 };
+// How a core idea is weighed before anything is drawn: how strong a visual system follows from it that code can make
+// well (visual), whether it could only be this business's, whether it is fresh for the trade, whether it is said at
+// once, and whether it suits the people who decide to buy (fit).
+export const IDEA_JURY = { visual: 0.25, own: 0.2, fresh: 0.15, clear: 0.15, fit: 0.25 };
+
+// What a picture on a page may be made of. The studio has no illustrator, photographer or 3D artist: code makes type,
+// precise geometry and abstract fields, and diagrams and interfaces from true facts; anything that depicts a thing is a
+// picture the business has or the person supplied, as a file of the project.
+export const VISUAL_SOURCES = ['type', 'geometry', 'data', 'own'];
+export function visualErrors(list, at, root = null) {
+  if (!Array.isArray(list) || !list.length || list.length > 12) return [`${at}.visuals: one to twelve, each { what, source }: everything on the page that is a picture, with source type, geometry, data or own`];
+  const e = [];
+  list.forEach((v, i) => {
+    if (one(v?.what).length < 8) e.push(`${at}.visuals[${i}].what: what the visitor sees`);
+    if (!VISUAL_SOURCES.includes(v?.source)) e.push(`${at}.visuals[${i}].source: type (type and layout), geometry (precise shapes, abstract fields and shaders), data (diagrams, records and interfaces drawn from true facts) or own (a picture the business has or the person supplied). Code does not draw people, hands, objects, rooms or machines: leave them out, or use a supplied picture.`);
+    else if (v.source === 'own') {
+      const from = typeof v.from === 'string' && v.from ? v.from : null;
+      const file = from && root ? path.resolve(root, from) : null;
+      if (!from) e.push(`${at}.visuals[${i}].from: the path of the picture under the project`);
+      else if (file && (!file.startsWith(path.resolve(root) + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile())) e.push(`${at}.visuals[${i}].from: ${from} is not a file under the project. A picture nobody has supplied cannot be shown: design without it.`);
+    }
+  });
+  return e;
+}
+
+// What a finish reviewer finds. The first three make a page look amateur, whatever its score: it does not pass with one.
+export const FAULTS = ['placeholder', 'crude-drawing', 'clutter', 'type', 'spacing', 'empty', 'imagery', 'contrast', 'motion'];
+export const HARD_FAULTS = FAULTS.slice(0, 3);
+const TRUST_FLOOR = 7;
+// Whether a page passes the finish check, worked out here rather than declared by the reviewer. `key` says which of the
+// unmarked pictures of the line-up are ours. The honoured pictures are first screens, so our first screen is held to
+// them within a point; our screens further down, which a site rarely polishes as much as its opening, within two.
+const mean = (xs) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
+export function finishGate(finish, key) {
+  const scored = (finish?.lineup ?? []).filter((x) => !x.unusable && Number.isFinite(x.finish));
+  const isFirst = (x) => /^desktop-t\d/.test(key?.[x.picture]?.from ?? '');
+  const mine = scored.filter((x) => key?.[x.picture]?.ours);
+  const theirs = scored.filter((x) => key?.[x.picture] && !key[x.picture].ours).map((x) => x.finish).sort((a, b) => a - b);
+  const ours = mean(mine.map((x) => x.finish));
+  const first = mean(mine.filter(isFirst).map((x) => x.finish));
+  const further = mean(mine.filter((x) => !isFirst(x)).map((x) => x.finish));
+  const mid = Math.floor(theirs.length / 2);
+  const references = theirs.length ? (theirs.length % 2 ? theirs[mid] : (theirs[mid - 1] + theirs[mid]) / 2) : null;
+  const reasons = [];
+  for (const f of finish?.faults ?? []) if (HARD_FAULTS.includes(f.kind)) reasons.push(`${f.kind} (${one(f.where)}): ${one(f.what)}`);
+  if (ours === null) reasons.push('None of the page\'s own screens was scored in the line-up.');
+  else if (theirs.length >= 3) {
+    if (first !== null && first < references - 1) reasons.push(`The first screen scored ${first} in the line-up, more than a point under the honoured sites' first screens beside it (${references}).`);
+    if (further !== null && further < references - 2) reasons.push(`The screens further down scored ${further} in the line-up, more than two points under the honoured sites' first screens (${references}).`);
+  // With too few honoured screens to compare with, the page is held to a score of its own.
+  } else if (ours < 7) reasons.push(`Finish ${ours}, under 7 (too few honoured screens could be compared).`);
+  if (!(finish?.audience?.trust >= TRUST_FLOOR)) reasons.push(`A buyer's trust ${finish?.audience?.trust ?? 'not scored'}, under ${TRUST_FLOOR}: ${one(finish?.audience?.why)}`);
+  if (finish?.audience?.plain !== true) reasons.push('The first screen does not say plainly what the business does.');
+  return { pass: !reasons.length, checked: true, ours, first, further, references, comparedWith: theirs.length, reasons };
+}
+
+// The still page the builder settles before anything moves: the type sizes, the grid, the spacing steps and what each
+// colour is for.
+export function systemErrors(sys, at = 'system.json') {
+  if (!sys || typeof sys !== 'object') return [`${at}: the page's design system, { type, grid, spacing, colour }, has not been written`];
+  const e = [];
+  const t = Array.isArray(sys.type) ? sys.type : [];
+  if (t.length < 3 || t.length > 8 || t.some((x) => !x.role || !Number.isFinite(x.size) || !Number.isFinite(x.phoneSize) || !Number.isFinite(x.lineHeight))) e.push(`${at}.type: three to eight steps, each { role, size, phoneSize, lineHeight } in pixels and a line-height ratio`);
+  else if (t.some((x) => x.size < 12 || x.phoneSize < 12)) e.push(`${at}.type: no step under 12 px`);
+  if (one(sys.grid).length < 12) e.push(`${at}.grid: the columns, margins and gutters, on a desktop and on a phone`);
+  if (!Array.isArray(sys.spacing) || sys.spacing.length < 3 || sys.spacing.length > 10 || sys.spacing.some((x) => !Number.isFinite(x))) e.push(`${at}.spacing: three to ten steps in pixels`);
+  if (!Array.isArray(sys.colour) || sys.colour.length < 2 || sys.colour.some((c) => !c.role || !/^#[0-9a-f]{3,8}$/i.test(c.value ?? ''))) e.push(`${at}.colour: each { role, value: "#rrggbb" }`);
+  return e;
+}
 export function ideaTotal(score, withGoal) {
   const jury = Object.entries(IDEA_JURY).reduce((n, [k, w]) => n + w * Number(score[k] ?? 0), 0);
   return Math.round((withGoal ? (1 - GOAL_WEIGHT) * jury + GOAL_WEIGHT * Number(score.goal ?? 0) : jury) * 100) / 100;
@@ -179,8 +251,8 @@ const isSeat = (role) => SEATS.some((x) => x.role === role);
 const baseOf = (role) => String(role).split(':')[0];
 const keyOf = (role) => String(role).split(':')[1] ?? null;
 const conceptDir = (key) => `concepts/${key}`;
-const TITLES = { ...Object.fromEntries(Object.entries(STUDY).map(([k, v]) => [k, v.title])), framer: 'the framer', provocations: 'the provocateur, writing provocations', bolder: 'the seat that takes every idea further', critic: 'the critic', visitor: 'the visitor\'s voice', judge: 'the judge', builder: 'the builder', eye: 'the stranger\'s eye' };
-const MODELS = { framer: 'strongest', provocations: 'strongest', bolder: 'standard', critic: 'strongest', visitor: 'standard', judge: 'strongest', builder: 'strongest', eye: 'standard' };
+const TITLES = { ...Object.fromEntries(Object.entries(STUDY).map(([k, v]) => [k, v.title])), framer: 'the framer', provocations: 'the provocateur, writing provocations', bolder: 'the seat that takes every idea further', critic: 'the critic', visitor: 'the visitor\'s voice', judge: 'the judge', builder: 'the builder', eye: 'the stranger\'s eye', finish: 'the finish reviewer' };
+const MODELS = { framer: 'strongest', provocations: 'strongest', bolder: 'standard', critic: 'strongest', visitor: 'standard', judge: 'strongest', builder: 'strongest', eye: 'standard', finish: 'strongest' };
 
 function outOf(s, role) {
   if (STUDY[role]) return `study/${role}.md`;
@@ -192,6 +264,7 @@ function outOf(s, role) {
     case 'judge': return s.phase === 'choose' ? 'idea.json' : 'pick.json';
     case 'builder': return `${conceptDir(keyOf(role))}/page/index.html`;
     case 'eye': return `${conceptDir(keyOf(role))}/look.json`;
+    case 'finish': return `${conceptDir(keyOf(role))}/finish.json`;
     default:
       if (s.phase === 'grow') return `directions/${directionOf(s, role)}.json`;
       return s.phase === 'reply' ? `rounds/r${s.round}-reply-${role}.json` : `ideas/${role}.json`;
@@ -225,7 +298,7 @@ function rolesOf(dir, s) {
     case 'pick': return ['judge'];
     case 'build': return building(s, 'build').map((k) => `builder:${k}`);
     case 'revise': return building(s, 'revise').map((k) => `builder:${k}`);
-    case 'look': return building(s, 'look').map((k) => `eye:${k}`);
+    case 'look': return building(s, 'look').flatMap((k) => [`eye:${k}`, `finish:${k}`]);
     default: return [];
   }
 }
@@ -233,7 +306,8 @@ function rolesOf(dir, s) {
 function turnsOf(root, dir, s) {
   return rolesOf(dir, s).map((role) => {
     const seat = SEATS.find((x) => x.role === role);
-    const title = seat ? seat.name : `${TITLES[baseOf(role)]}${keyOf(role) ? ` of the concept built on ${keyOf(role)}` : ''}`;
+    // The finish reviewer is told nothing of the concept, not even which idea its page rests on.
+    const title = seat ? seat.name : `${TITLES[baseOf(role)]}${keyOf(role) && baseOf(role) !== 'finish' ? ` of the concept built on ${keyOf(role)}` : ''}`;
     return {
       role,
       name: seat ? `the seat "${seat.title}"` : title,
@@ -292,7 +366,7 @@ export function ideaErrors(c, at, { dealt = null } = {}) {
 
 // A visual direction: the chosen idea grown into a world. Every colour, face and movement says what of the idea it
 // carries ("means"), so nothing on the page is decoration.
-export function directionErrors(d, at = 'direction') {
+export function directionErrors(d, at = 'direction', root = null) {
   const e = [];
   if (!d || typeof d !== 'object') return [`${at}: a direction object`];
   len(d.name, 3, 60, `${at}.name`, e);
@@ -308,12 +382,13 @@ export function directionErrors(d, at = 'direction') {
   if (!Array.isArray(d.type) || !d.type.length || d.type.length > 3 || d.type.some((t) => !t.family || !t.role || !means(t))) e.push(`${at}.type: one to three faces, each { role, family, means }: what part of the idea the letters carry`);
   if (!Array.isArray(d.motion) || d.motion.length < 3 || d.motion.length > 7 || d.motion.some((m) => !m.name || !m.trigger || !m.what || !means(m))) e.push(`${at}.motion: three to seven movements, each { name, trigger, what, means }: what part of the idea the movement carries`);
   if (STILL.test(d.motion?.[0]?.what ?? '')) e.push(`${at}.motion: say what moves. Stillness may be part of a direction, never all of its motion.`);
+  e.push(...visualErrors(d.visuals, at, root));
   return e;
 }
 
 // A direction worked out in full by the judge, as the site will be built: every colour, face and movement says what of
 // the idea it carries.
-export function conceptErrors(c, at = 'concept') {
+export function conceptErrors(c, at = 'concept', root = null) {
   const e = [];
   if (!c || typeof c !== 'object') return [`${at}: the direction worked out in full`];
   const means = (x) => one(x?.means).length >= 12;
@@ -333,11 +408,13 @@ export function conceptErrors(c, at = 'concept') {
   len(c.voice, 30, 500, `${at}.voice`, e);
   len(c.impression, 30, 500, `${at}.impression`, e);
   len(c.onlyThem, 30, 320, `${at}.onlyThem`, e);
+  len(c.plain, 20, 220, `${at}.plain (the sentence on the first screen that says what the business does, and for whom)`, e);
+  e.push(...visualErrors(c.visuals, at, root));
   if (TYPE_RULE.test(`${c.name ?? ''} ${c.tagline ?? ''}`)) e.push(`${at}: the name or tagline is a rule about type size or weight; the concept is the idea behind the site`);
   return e;
 }
 
-const FLAGS = ['slogan', 'cannot-see', 'copy', 'template', 'collection', 'type-only', 'no-feeling', 'not-this-business', 'gets-in-the-way', 'cannot-build', 'cannot-feed', 'not-new', 'fact'];
+const FLAGS = ['staged', 'slogan', 'cannot-see', 'copy', 'template', 'collection', 'type-only', 'no-feeling', 'not-this-business', 'gets-in-the-way', 'cannot-build', 'cannot-feed', 'not-new', 'fact'];
 const STANCES = ['defend', 'narrow', 'concede'];
 const RULINGS = ['survived', 'narrowed', 'killed', 'undecided'];
 const MEETS = ['yes', 'partly', 'no'];
@@ -399,7 +476,7 @@ export function check(root, dir, s, role) {
     const id = directionOf(s, role);
     if (!fs.existsSync(file)) return [`${rel} has not been written`, ...pageErrors(dir, `sketches/${id}`)];
     const d = readJson(file);
-    return d ? [...directionErrors(d, rel), ...pageErrors(dir, `sketches/${id}`)] : [`${rel} is not valid JSON`];
+    return d ? [...directionErrors(d, rel, root), ...pageErrors(dir, `sketches/${id}`)] : [`${rel} is not valid JSON`];
   }
   if (!fs.existsSync(file)) return [`${rel} has not been written`];
   if (STUDY[role]) {
@@ -409,6 +486,7 @@ export function check(root, dir, s, role) {
   if (baseOf(role) === 'builder') {
     const base = conceptDir(keyOf(role));
     const e = pageErrors(dir, `${base}/page`);
+    if (!e.length) e.push(...systemErrors(readJson(path.join(dir, base, 'system.json')), `${base}/system.json`));
     const look = path.join(dir, base, 'look.json');
     if (!e.length && s.phase === 'revise' && fs.existsSync(look) && fs.statSync(file).mtimeMs <= fs.statSync(look).mtimeMs) e.push('the page has not been revised since the look');
     return e;
@@ -531,13 +609,17 @@ export function check(root, dir, s, role) {
       if (!among.includes(p.chosen)) e.push(`${at}.chosen: one of the directions of ${idea}${seen.length ? ' with a sketch' : ''} (${among.join(', ')})`);
       if (seen.length && Array.isArray(data.scores)) {
         const totalOf = (id) => { const x = data.scores.find((y) => y.direction === id); return x ? total(x, !!s.goal) : 0; };
-        const best = seen.reduce((b, d) => (totalOf(d) > totalOf(b) ? d : b), seen[0]);
+        const finishOf = (id) => data.scores.find((y) => y.direction === id)?.finish ?? 0;
+        const fit = seen.filter((d) => finishOf(d) >= FINISH_FLOOR);
+        const pool = fit.length ? fit : seen;
+        if (p.chosen && fit.length && !fit.includes(p.chosen)) e.push(`${at}.chosen: ${p.chosen} has finish ${finishOf(p.chosen)}, under ${FINISH_FLOOR}, while ${fit.join(', ')} of the same idea is not. A sketch that looks amateur is not picked over one that does not.`);
+        const best = pool.reduce((b, d) => (totalOf(d) > totalOf(b) ? d : b), pool[0]);
         if (p.chosen && totalOf(p.chosen) < totalOf(best) - 0.05) e.push(`${at}.chosen: ${p.chosen} scores ${totalOf(p.chosen)}, below ${best} (${totalOf(best)}). Pick the best scored sketch of the idea, or score again what you saw.`);
       }
       if (s.goal && (!MEETS.includes(p.goal?.meets) || one(p.goal?.why).length < 30)) e.push(`${at}.goal: { meets: yes | partly | no, why }: does the direction picked reach the person's goal, and what would it take`);
       if (restsOnDebate(p.why)) e.push(`${at}.why: the pick rests on what the debate could not break. Say why this is the strongest design, from what the sketches showed and the scores.`);
       len(p.why, 40, 900, `${at}.why`, e);
-      e.push(...conceptErrors(p.concept, `${at}.concept`));
+      e.push(...conceptErrors(p.concept, `${at}.concept`, root));
     }
     for (const p of picks) if (!(s.selected ?? []).includes(p.idea)) e.push(`picks: ${p.idea} is not one of the ideas being built (${(s.selected ?? []).join(', ')})`);
     return e;
@@ -553,6 +635,30 @@ export function check(root, dir, s, role) {
     scoreErrors(data.scores, 'scores', !!s.goal, e);
     if (s.goal && (!MEETS.includes(data.goal?.meets) || one(data.goal?.why).length < 20)) e.push('goal: { meets: yes | partly | no, why }: does the page reach the person\'s goal');
     if (data.verdict === 'revise' && (!Array.isArray(data.fixes) || !data.fixes.length || data.fixes.length > 8)) e.push('fixes: one to eight things to change, each one sentence');
+    return e;
+  }
+  if (baseOf(role) === 'finish') {
+    const k = keyOf(role);
+    const filmed = path.join(dir, conceptDir(k), 'film', 'film.json');
+    if (fs.existsSync(filmed) && fs.statSync(file).mtimeMs <= fs.statSync(filmed).mtimeMs) return ['finish.json is older than the latest film of the page: look at the new pictures and write it again'];
+    const pictures = Object.keys(s.lineups?.[k] ?? {});
+    const lineup = Array.isArray(data.lineup) ? data.lineup : [];
+    for (const id of pictures) if (!lineup.some((x) => String(x.picture) === id)) e.push(`lineup: nothing on picture ${id}; every picture is scored, or marked unusable`);
+    lineup.forEach((x, i) => {
+      if (!pictures.includes(String(x.picture))) e.push(`lineup[${i}].picture: one of ${pictures.join(', ')}`);
+      if (x.unusable !== true && !(Number.isFinite(x.finish) && x.finish >= 1 && x.finish <= 10)) e.push(`lineup[${i}].finish: 1 to 10, or "unusable": true for a loading or error screen`);
+      len(x.why, 10, 400, `lineup[${i}].why`, e);
+    });
+    if (!Array.isArray(data.faults) || data.faults.length > 20) e.push('faults: a list (empty when there are none), at most 20, each { kind, where, what }');
+    else data.faults.forEach((f, i) => {
+      if (!FAULTS.includes(f.kind)) e.push(`faults[${i}].kind: ${FAULTS.join(', ')}`);
+      len(f.where, 2, 120, `faults[${i}].where`, e);
+      len(f.what, 15, 400, `faults[${i}].what`, e);
+    });
+    if (typeof data.audience?.plain !== 'boolean') e.push('audience.plain: true when the first screen says plainly what the business does, else false');
+    len(data.audience?.says, 10, 300, 'audience.says', e);
+    if (!(Number.isFinite(data.audience?.trust) && data.audience.trust >= 1 && data.audience.trust <= 10)) e.push('audience.trust: 1 to 10');
+    len(data.audience?.why, 20, 500, 'audience.why', e);
     return e;
   }
   return [`no check for role ${role}`];
@@ -583,6 +689,12 @@ function brief(root, dir, s, role) {
   const step = seat ? ({ reply: 'reply', grow: 'grow' }[s.phase] ?? 'seat') : s.phase === 'view' && ['critic', 'visitor'].includes(role) ? 'view' : role === 'judge' && s.phase === 'choose' ? 'choose' : baseOf(role);
   const abs = (rel) => path.resolve(root, rel);
   const out = [fs.readFileSync(path.join(STEPS, `${step}.md`), 'utf8').trim(), ''];
+  // The finish reviewer judges what is on the screen: it is given no study, no idea, no concept and no goal.
+  if (baseOf(role) === 'finish') {
+    const cd = path.join(dir, conceptDir(keyOf(role)));
+    out.push('## Your material', '', `- **First, the line-up**: the pictures in ${path.join(cd, 'lineup')}. Score every one before you open anything else. Do not open any other file of the session folder to learn where they come from.`, `- **Then the film of the page under review** (every picture, the phone and less motion included): ${path.join(cd, 'film')}. What it measured: ${path.join(cd, 'film', 'film.json')}`, '', '## Saving', '', `Write **${path.join(dir, outOf(s, role))}** with the Write tool. Then run:`, '', `    node ${q(SCRIPT)} done --root ${q(root)} --session ${s.id} --role ${role}`, '', 'It checks what you wrote and says what to fix. Fix it and run it again until it says ok. Then reply with one line: what you saved, or what failed.');
+    return out.join('\n');
+  }
   if (s.goal && !STUDY[role]) out.push('## The person\'s goal', '', `> ${one(s.goal)}`, '', 'Everything in this session works to this goal. The sketches, the pick and the built page are each scored against it, and the judge and the stranger rule on whether it is reached. A concept that is safe, true and tidy but does not reach it has failed.', '');
   out.push('## Your material', '');
   out.push(`- The session folder: ${dir}`);
@@ -650,9 +762,15 @@ function brief(root, dir, s, role) {
     out.push('', `**Your concept: the one built on ${ideaLine(key)}** Its direction, worked out in full, is the entry with idea ${key} in ${path.join(dir, 'pick.json')}. The studio builds ${building(s).length} concept${building(s).length === 1 ? '' : 's'}, each on its own idea; yours is only this one.`);
     if (baseOf(role) === 'builder') {
       if (sk && fs.existsSync(path.join(dir, 'sketches', sk, 'index.html'))) out.push(`- The sketch that won (start from it, keep what made it win): ${path.join(dir, 'sketches', sk, 'index.html')}, and its film ${path.join(dir, 'sketches', sk, 'film')}`);
-      out.push(`- Your pages go in ${path.join(cd, 'page')}, pictures in ${path.join(cd, 'page', 'assets')}.`);
+      out.push(`- Your pages go in ${path.join(cd, 'page')}, pictures in ${path.join(cd, 'page', 'assets')}.`, `- The still page's design system, settled before anything moves: ${path.join(cd, 'system.json')}.`);
       if (s.phase === 'revise') {
         out.push(`- **Revision ${b.revisions} of at most ${MAX_REVISIONS}. What the stranger saw, and what to change**: ${path.join(cd, 'look.json')}. Revise the pages you made: change what the look asks, within the concept.`);
+        if (b.finish && !b.finish.pass) {
+          const mine = Object.entries(s.lineups?.[key] ?? {}).filter(([, v]) => v.ours).map(([n, v]) => `picture ${n} is your ${v.from}`);
+          out.push(`- **The page did not pass the finish check**, and is reported to the person as not ready until it does. A reviewer who knows nothing of the concept wrote ${path.join(cd, 'finish.json')} (${mine.join('; ')}). Fix each of these first, by removing or replacing what is amateur rather than decorating it:`, ...b.finish.reasons.map((x) => `  - ${x}`));
+          const lesser = (readJson(path.join(cd, 'finish.json'))?.faults ?? []).filter((f) => !HARD_FAULTS.includes(f.kind));
+          if (lesser.length) out.push('- **The other faults the reviewer listed**, to fix in the same pass:', ...lesser.map((f) => `  - ${f.kind} (${one(f.where)}): ${one(f.what)}`));
+        }
         const blocking = blockingOf(readJson(path.join(cd, 'film', 'film.json')));
         if (blocking.length) out.push('- **What the film found broken** (each must be gone when you finish; film the page again to see):', ...blocking.map((x) => `  - ${x}`));
       }
@@ -709,6 +827,71 @@ function lookAt(dir, url) {
   return { errors, files };
 }
 
+// ---- The unmarked line-up the finish reviewer scores ----
+
+// A saved first screen smaller than this is a flat colour: a loading screen, a blank or a cookie wall, not a design.
+const BLANK_BYTES = 50_000;
+// The honoured screens a finish reviewer marked as loading or error screens, kept next to them so no later line-up,
+// in this session or the next that reuses the study, shows them again.
+const UNUSABLE = 'unusable.json';
+const unusableIn = (folder) => new Set(readJson(path.join(folder, UNUSABLE)) ?? []);
+export function rememberUnusable(finish, key) {
+  for (const x of finish?.lineup ?? []) {
+    const p = key?.[x.picture];
+    if (!x.unusable || !p || p.ours || !p.file) continue;
+    const folder = path.dirname(p.file);
+    const seen = unusableIn(folder);
+    if (!seen.has(p.from)) writeJson(path.join(folder, UNUSABLE), [...seen, p.from].sort());
+  }
+}
+
+// Our screens (the first screen once it has settled, and two further down) shuffled among first screens of honoured
+// sites, the ones the awards study names, leaving out the blank ones and those a reviewer found unusable. Every picture
+// is photographed again to one format and size, so neither the file's name nor its type says which is which. Returns
+// the key: which are ours.
+export function makeLineup(dir, s, k, root) {
+  const cd = path.join(dir, conceptDir(k));
+  const film = path.join(cd, 'film');
+  const frames = fs.existsSync(film) ? fs.readdirSync(film) : [];
+  const num = (f) => Number(f.match(/(\d+)\.jpg$/)?.[1] ?? 0);
+  const of = (re) => frames.filter((f) => re.test(f)).sort((a, b) => num(a) - num(b));
+  const first = of(/^desktop-t\d+\.jpg$/).slice(-1);
+  const down = of(/^desktop-s\d+\.jpg$/);
+  const mine = [...first, ...new Set([down[Math.floor(down.length / 3)], down[Math.floor((2 * down.length) / 3)]].filter(Boolean))];
+  const awards = s.study.kinds.awards?.files?.[0] ? path.resolve(root, s.study.kinds.awards.files[0]) : null;
+  const named = awards && fs.existsSync(awards) ? [...new Set(fs.readFileSync(awards, 'utf8').match(/[a-z0-9-]+-desktop\.png/gi) ?? [])] : [];
+  const looks = (s.study.looks ?? []).map((x) => path.resolve(root, x));
+  const found = named
+    .map((n) => looks.map((d) => path.join(d, n)).find((f) => fs.existsSync(f)))
+    .filter((f) => f && fs.statSync(f).size >= BLANK_BYTES && !unusableIn(path.dirname(f)).has(path.basename(f)));
+  const rand = seeded(`${s.id}-${k}-${s.builds?.[k]?.revisions ?? 0}`);
+  const shuffled = (list) => list.map((x) => [rand(), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  const pictures = shuffled([
+    ...mine.map((f) => ({ ours: true, from: f, file: path.join(film, f) })),
+    ...shuffled(found).slice(0, 6).map((f) => ({ ours: false, from: path.basename(f), file: f })),
+  ]);
+  const out = path.join(cd, 'lineup');
+  fs.rmSync(out, { recursive: true, force: true });
+  fs.mkdirSync(out, { recursive: true });
+  const browser = findBrowser();
+  const key = {};
+  pictures.forEach((p, i) => {
+    const id = String(i + 1).padStart(2, '0');
+    let made = false;
+    if (browser) {
+      const page = path.join(os.tmpdir(), `studio-lineup-${process.pid}-${id}.html`);
+      try {
+        fs.writeFileSync(page, `<!doctype html><body style="margin:0"><img src="${pathToFileURL(p.file).href}" style="display:block;width:1440px;height:900px;object-fit:cover;object-position:top">`);
+        screenshot(browser, pathToFileURL(page).href, path.join(out, `${id}.png`), [1440, 900]);
+        made = true;
+      } catch { /* copied as it is below */ } finally { fs.rmSync(page, { force: true }); }
+    }
+    if (!made) fs.copyFileSync(p.file, path.join(out, `${id}${path.extname(p.file)}`));
+    key[id] = p.ours ? { ours: true, from: p.from } : { ours: false, from: p.from, file: p.file };
+  });
+  return key;
+}
+
 // ---- The note for whoever builds the site ----
 
 // What the page is, said plainly: the person must not take a prototype for a finished site.
@@ -717,11 +900,15 @@ export const WHAT_IT_IS = 'The page is a working prototype of the concept, writt
 // The note reads as a design concept is written: the core idea first (its belief, three pillars, the metaphor), then the
 // visual execution with what each colour, face and movement carries of the idea, the impression, and the direction's
 // name and tagline; then what a builder needs.
-function handoff(s, pick, look, worked, sc) {
+function handoff(s, pick, look, worked, sc, built = {}) {
   const c = pick.concept;
   const idea = worked ?? {};
   const L = [`# ${one(idea.name ?? c.name)}`, '', `*${one(c.tagline ?? idea.tagline ?? '')}*`, '', `A design concept for ${s.url ?? 'the site'}, from the design studio session ${s.id}. Open \`page/index.html\` first: the page is the new site; this note says what it means and how to build it.`, ''];
   L.push(`> ${WHAT_IT_IS}`, '');
+  if (built.ready !== undefined) {
+    L.push('## Is it ready to show?', '', built.ready ? '**Yes**: it passed the finish check and the film finds nothing broken.' : '**No.** Do not show it to a client or a visitor as it is.', '');
+    if (!built.ready && built.finish?.reasons?.length) L.push(...built.finish.reasons.map((x) => `- ${one(x)}`), '');
+  }
   if (idea.belief) {
     L.push('## Core concept', '', `**${one(idea.name)}.** ${one(idea.belief)}`, '', 'It stands on three things:', '', ...(idea.pillars ?? []).map((p) => `- ${one(p)}`), '');
     L.push('## Visual metaphor', '', one(idea.metaphor), '', c.metaphor ? one(c.metaphor) : '', '');
@@ -744,9 +931,10 @@ function handoff(s, pick, look, worked, sc) {
     L.push('');
   }
   if (sc || look?.scores) {
-    const row = (who, x) => `| ${who} | ${x.design} | ${x.usability} | ${x.creativity} | ${x.content} |${s.goal ? ` ${x.goal} |` : ''} ${total(x, !!s.goal)} |`;
-    L.push('## Scores', '', 'From 1 to 10, as an awards jury weighs a site (design 40%, usability 30%, creativity 20%, content 10%' + (s.goal ? `, and the goal ${GOAL_WEIGHT * 100}% of the total` : '') + ').', '');
-    L.push(`| Who | Design | Usability | Creativity | Content |${s.goal ? ' Goal |' : ''} Total |`, `|---|---|---|---|---|${s.goal ? '---|' : ''}---|`);
+    const keys = Object.keys(JURY);
+    const row = (who, x) => `| ${who} | ${keys.map((k) => x[k]).join(' | ')} |${s.goal ? ` ${x.goal} |` : ''} ${total(x, !!s.goal)} |`;
+    L.push('## Scores', '', `From 1 to 10 (${keys.map((k) => `${k} ${JURY[k] * 100}%`).join(', ')}${s.goal ? `, and the goal ${GOAL_WEIGHT * 100}% of the total` : ''}).`, '');
+    L.push(`| Who | ${keys.map((k) => k[0].toUpperCase() + k.slice(1)).join(' | ')} |${s.goal ? ' Goal |' : ''} Total |`, `|---|${keys.map(() => '---|').join('')}${s.goal ? '---|' : ''}---|`);
     if (sc) L.push(row('The judge, on the sketch', sc));
     if (look?.scores) L.push(row('The stranger, on the built page', look.scores));
     L.push('');
@@ -807,7 +995,7 @@ function record(root, dir, s) {
       for (const r of d?.replies ?? []) if (r.idea === c.id) H.push(`<p class="small"><b>${esc(f.replace('.json', ''))} · ${esc(r.stance)}</b>: ${esc(r.says)}</p>`);
     }
     const sc = (core?.scores ?? []).find((x) => x.idea === c.id);
-    if (sc) H.push(`<p class="small"><b>The judge's score.</b> visual ${sc.visual}, own ${sc.own}, fresh ${sc.fresh}, clear ${sc.clear}${s.goal ? `, goal ${sc.goal}` : ''}: ${ideaTotal(sc, !!s.goal)}</p>`);
+    if (sc) H.push(`<p class="small"><b>The judge's score.</b> ${Object.keys(IDEA_JURY).map((k) => `${k} ${sc[k]}`).join(', ')}${s.goal ? `, goal ${sc.goal}` : ''}: ${ideaTotal(sc, !!s.goal)}</p>`);
     if (ruling) H.push(`<p class="small"><b>Ruling.</b> ${esc(ruling.why)}</p>`);
     H.push('</article>');
   }
@@ -822,7 +1010,7 @@ function record(root, dir, s) {
       if (v) H.push(`<p class="small"><b>The sketch, seen by the ${who === 'critic' ? 'critic' : 'visitor\'s voice'}</b> (${total(v, !!s.goal)}): ${esc(v.saw)} <i>Best: ${esc(v.best)} Worst: ${esc(v.worst)}</i></p>`);
     }
     const sc = (pick?.scores ?? []).find((x) => x.direction === id);
-    if (sc) H.push(`<p class="small"><b>The judge's score.</b> design ${sc.design}, usability ${sc.usability}, creativity ${sc.creativity}, content ${sc.content}${s.goal ? `, goal ${sc.goal}` : ''}: ${total(sc, !!s.goal)}</p>`);
+    if (sc) H.push(`<p class="small"><b>The judge's score.</b> ${Object.keys(JURY).map((k) => `${k} ${sc[k]}`).join(', ')}${s.goal ? `, goal ${sc.goal}` : ''}: ${total(sc, !!s.goal)}</p>`);
     H.push('</article>');
   }
   const css = 'body{font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:40px auto;padding:0 24px;color:#1b1b1b}h1{font-size:30px}h2{margin-top:40px;border-top:2px solid #222;padding-top:12px}article{border-top:1px solid #ccc;padding:12px 0;break-inside:avoid-page}small{font-weight:400;color:#666}dt{font-weight:600;font-size:12px;text-transform:uppercase;color:#555}dd{margin:0 0 6px}.small{font-size:13px;color:#333}.lead{color:#555}.pick{background:#f4f1ea;padding:12px 18px}table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #ccc;padding:4px 6px;text-align:left}td.now{background:#ffe9b3}';
@@ -859,8 +1047,8 @@ function nextLine(root, dir, s) {
     case 'view': return `The critic and the visitor's voice score the ${(s.sketched ?? []).length} filmed sketches: ${start}`;
     case 'pick': return `The judge scores every sketch and picks the best scored direction of each idea being built (${(s.selected ?? []).join(', ')}): ${start}`;
     case 'build': return `The concepts (${building(s, 'build').join(', ')}), one builder each: ${start} "next" films them (allow five minutes each).`;
-    case 'look': return `A stranger looks at the film of each concept (${building(s, 'look').join(', ')}): ${start}`;
-    case 'revise': return `Revisions (${building(s, 'revise').map((k) => `${k}: ${s.builds[k].revisions} of at most ${MAX_REVISIONS}`).join(', ')}), from the look and the film: ${start} "next" films them again.`;
+    case 'look': return `A stranger looks at the film of each concept (${building(s, 'look').join(', ')}), and a finish reviewer scores its screens among honoured sites: ${start}`;
+    case 'revise': return `Revisions (${building(s, 'revise').map((k) => `${k}: ${s.builds[k].revisions} of at most ${MAX_REVISIONS}`).join(', ')}), from the looks and the film: ${start} "next" films them again.`;
     case 'done': return 'Done. Run "close" for the result.';
     default: return '';
   }
@@ -995,7 +1183,13 @@ function advance(root, dir, s, o, warnings) {
         }
         const film = filmFolder(dir, `${conceptDir(k)}/page`, 'full');
         if (film.errors.length) warnings.push(...film.errors.map((x) => `${k}: ${x}`));
-        if (!film.frames) { warnings.push(`The concept built on ${k} could not be filmed, so nobody looked at it as a stranger.`); s.builds[k].state = 'done'; } else s.builds[k].state = 'look';
+        if (!film.frames) {
+          warnings.push(`The concept built on ${k} could not be filmed, so nobody looked at it as a stranger and its finish was not checked.`);
+          Object.assign(s.builds[k], { state: 'done', ready: false, finish: { pass: false, checked: false, reasons: ['The page could not be filmed, so its finish was not checked.'] } });
+        } else {
+          s.builds[k].state = 'look';
+          s.lineups = { ...(s.lineups ?? {}), [k]: makeLineup(dir, s, k, root) };
+        }
       }
       if (!building(s).some((k) => ['look', 'done'].includes(s.builds[k].state))) return ['No concept has a page that passes its check: start the builders again.'];
       s.phase = building(s, 'look').length ? 'look' : 'done';
@@ -1008,9 +1202,14 @@ function advance(root, dir, s, o, warnings) {
         const b = s.builds[k];
         // Every look is kept, so the next one can see what was asked before.
         writeJson(path.join(cd, 'looks', `look-${b.revisions}.json`), look);
+        const finish = !check(root, dir, s, `finish:${k}`).length ? readJson(path.join(cd, 'finish.json')) : null;
+        if (finish) { writeJson(path.join(cd, 'looks', `finish-${b.revisions}.json`), finish); rememberUnusable(finish, s.lineups?.[k]); }
+        b.finish = finish ? finishGate(finish, s.lineups?.[k]) : { pass: false, checked: false, reasons: ['The finish reviewer did not finish, so the finish was not checked.'] };
         const broken = blockingOf(readJson(path.join(cd, 'film', 'film.json')));
-        if ((look?.verdict === 'revise' || broken.length) && b.revisions < MAX_REVISIONS) { b.revisions += 1; b.state = 'revise'; } else {
+        if ((look?.verdict === 'revise' || broken.length || (finish && !b.finish.pass)) && b.revisions < MAX_REVISIONS) { b.revisions += 1; b.state = 'revise'; } else {
           if (broken.length) warnings.push(`${k}: after ${b.revisions} revisions the film still finds ${broken.length} thing(s) broken; they are listed in its note.`);
+          if (!b.finish.pass) warnings.push(`${k} is not ready: ${b.finish.reasons.length} reason(s) from the finish check; they are listed in its note.`);
+          b.ready = b.finish.pass && !broken.length;
           b.state = 'done';
         }
       }
@@ -1030,7 +1229,7 @@ function writeNotes(dir, s) {
     const look = readJson(path.join(cd, 'look.json'));
     const sc = (pick.scores ?? []).find((x) => x.direction === p.chosen);
     fs.mkdirSync(cd, { recursive: true });
-    fs.writeFileSync(path.join(cd, 'concept.md'), handoff(s, p, { ...(look ?? {}), film: readJson(path.join(cd, 'film', 'film.json')) }, workedIdea(dir, p.idea), sc));
+    fs.writeFileSync(path.join(cd, 'concept.md'), handoff(s, p, { ...(look ?? {}), film: readJson(path.join(cd, 'film', 'film.json')) }, workedIdea(dir, p.idea), sc, s.builds[p.idea]));
   }
 }
 
@@ -1300,8 +1499,10 @@ const COMMANDS = {
         goal: s.goal ? { idea: w?.goal ?? null, direction: p.goal ?? null, stranger: look?.goal ?? null } : null,
         pickScore: sc ? { ...sc, total: total(sc, !!s.goal) } : null,
         revisions: s.builds[p.idea].revisions,
+        ready: s.builds[p.idea].ready === true,
+        finish: s.builds[p.idea].finish ?? null,
       };
-    }).sort((a, b) => (b.pickScore?.total ?? 0) - (a.pickScore?.total ?? 0));
+    }).sort((a, b) => Number(b.ready) - Number(a.ready) || (b.pickScore?.total ?? 0) - (a.pickScore?.total ?? 0));
     return {
       ok: true,
       concepts,

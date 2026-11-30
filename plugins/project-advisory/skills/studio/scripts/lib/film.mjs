@@ -31,7 +31,7 @@ export const MODES = {
 };
 
 // What makes a page not ready, whatever anyone thinks of its design.
-export const BLOCKING = ['overflow', 'covered', 'unreadable', 'collision', 'blank'];
+export const BLOCKING = ['overflow', 'covered', 'unreadable', 'collision', 'blank', 'tiny'];
 
 // The checks run in the page at each stop. An element (or an ancestor) marked data-film-ok is left out: the builder
 // marks a layering that is meant (a word set over another on purpose), and says so.
@@ -116,7 +116,7 @@ const QA = `(() => {
     leaves.push({ el, r: v, size });
     if (/hidden|clip/.test(st.overflow + st.overflowX) && el.scrollWidth > el.clientWidth + 2 && st.textOverflow !== 'ellipsis') out.push({ kind: 'clipped', what: '"' + words(el).slice(0, 60) + '" (' + name(el) + ') is cut off by its box.' });
     if (!pinned(el) && !v.inner && (v.box.left < -2 || v.box.right > W + 2)) out.push({ kind: 'clipped', what: '"' + words(el).slice(0, 60) + '" (' + name(el) + ') runs off the screen.' });
-    if (size < 11) out.push({ kind: 'tiny', what: '"' + words(el).slice(0, 40) + '" (' + name(el) + ') is set at ' + size + ' px.' });
+    if (size < 12) out.push({ kind: 'tiny', what: '"' + words(el).slice(0, 40) + '" (' + name(el) + ') is set at ' + size + ' px.' });
   }
 
   // Two readable texts on top of each other.

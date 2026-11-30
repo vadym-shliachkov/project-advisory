@@ -8,10 +8,11 @@ Now you **choose the ideas the studio builds: the three best scored of those sti
 
 From 1 to 10 each:
 
-- `visual` (30%): how strongly a visual world follows from it. Can you *see* the metaphor, and can it move? An idea that leads only to words scores low, however true.
-- `own` (30%): could only this business say it? Put a rival's name on it: does it still fit?
-- `fresh` (25%): is it new for this trade, or what every site of the trade already says?
+- `visual` (25%): how strong a visual **system** follows from it that code can make well: rules of arrangement and movement, carried by type, geometry, data and the business's own pictures. An idea that leads only to words scores low, and so does one that only works as a drawn or modelled scene, however vivid the scene.
+- `own` (20%): could only this business say it? Put a rival's name on it: does it still fit?
+- `fresh` (15%): is it new for this trade, or what every site of the trade already says?
 - `clear` (15%): is it understood in one sentence, by a visitor who has never heard of the business?
+- `fit` (25%): would the people who decide to buy take it seriously and trust the business more for it? A story, game or theatre register scores low unless the business sells one.
 - `goal` (only when the person set one): how far a site grown from it could reach the goal.
 
 Use the whole scale. Do not give every idea the same scores.
@@ -39,7 +40,7 @@ Write each chosen idea **as the studio will grow it**, sharpened (`ideas`, one e
 {
   "chosen": ["I4", "I1", "I7"],
   "why": "…",
-  "scores": [ { "idea": "I4", "visual": 9, "own": 8, "fresh": 8, "clear": 7, "goal": 8 } ],
+  "scores": [ { "idea": "I4", "visual": 9, "own": 8, "fresh": 8, "clear": 7, "fit": 8, "goal": 8 } ],
   "rulings": [ { "idea": "I2", "ruling": "killed", "why": "…" } ],
   "ideas": [ { "id": "I4", "name": "…", "belief": "…", "pillars": ["…", "…", "…"], "metaphor": "…", "feeling": "…", "tagline": "…", "goal": { "meets": "partly", "why": "…" } } ]
 }

@@ -2,7 +2,7 @@
 
 A design studio chose up to three **core ideas** for this site (`idea.json`: each a belief, three pillars, a metaphor, a feeling), grew each into visual directions, and picked the best direction of each by eye (`pick.json`: one entry per idea, the direction worked out in full, where every colour, face and movement says in `means` what of the idea it carries). Each idea is built as its own concept, by its own builder. **Yours is the concept named below**, under "Your material": build that one, in its own folder. You build **the new site itself** as that concept would make it: its home page and one or two inner pages, as the person who runs the business would open them. They must *see* it and *feel* it within ten seconds, and nothing on it may explain it: what it means is in the concept note, not on the page.
 
-Start from the winning sketch (its path is below): keep what made it win and carry it through the whole page. **Every element you add answers one question: what of the core idea does this carry?** A section, an effect or a colour with no answer does not belong, however good it looks. Read the five worked examples (the path is below) for how a whole site carries one idea.
+Start from the winning sketch (its path is below): keep what made it win and carry it through the whole page, but not its faults: where it stages the metaphor with drawn props, or looks crude, follow the concept and the rules at the end instead. **Every element you add answers one question: what of the core idea does this carry?** A section, an effect or a colour with no answer does not belong, however good it looks. Read the five worked examples (the path is below) for how a whole site carries one idea.
 
 ## What you build
 
@@ -10,12 +10,34 @@ Start from the winning sketch (its path is below): keep what made it win and car
 - **One or two inner pages** of `pages` (a case, the contact page), as `page/case.html`, `page/contact.html` or similar, linked from the home page's menu and built in the same design. A contact page shows its fields as the real site would, without a `<form>` (nothing is sent from here).
 - **Nothing else.** No title card, no "the idea", no palette sheet, no motion legend, no replay buttons, no before and after, no notes to a reviewer. The check refuses a page that talks about the design.
 
-## Craft: the level of what wins awards now
+## First the still page
+
+Build the page as a still before anything moves, and write its design system as `system.json` (its path is under "Your material"); the check refuses a page without it.
+
+```json
+{ "type": [ { "role": "display", "size": 72, "phoneSize": 40, "lineHeight": 1.05 }, { "role": "body", "size": 18, "phoneSize": 16, "lineHeight": 1.55 }, { "role": "label", "size": 13, "phoneSize": 13, "lineHeight": 1.4 } ],
+  "grid": "12 columns, 80 px margins, 24 px gutters; on a phone 1 column, 24 px margins",
+  "spacing": [8, 16, 24, 48, 96, 160],
+  "colour": [ { "role": "ground", "value": "#0b1d2a" }, { "role": "text", "value": "#eef1f4" } ] }
+```
+
+Three to eight type steps, nothing under 12 px. Use only these steps, this grid, these spaces and these colour roles. Then film, open the picture with less motion and the long picture, and hold the still page to this before you add movement:
+
+- every screen has **one focal point**, and its edges sit on the grid;
+- display lines never crowd (check letters that touch or fuse in the face you chose), and text lines are 45 to 80 characters long;
+- **at most one thing pinned** besides the menu: no gauges, timelines, status chips, counters or skip buttons competing with the content;
+- **no placeholder** anywhere: no empty frames, grey bars standing for text, outline boxes standing for a diagram, stand-in shapes for pictures. A section with nothing real to show is cut or told in type;
+- no long stretch of bare ground that reads as unfinished;
+- **the first screen says plainly what the business does** (the concept's `plain` sentence), readable on arrival without scrolling or waiting.
+
+Layout, type and spacing fixes are your craft, now and in every revision.
+
+## Craft: the level of finish of what wins awards now
 
 - **One signature moment, executed perfectly**, beats five effects. Find it in `moment` and spend most of your effort there.
 - **Look at the honoured sites** (the pictures and the awards study) for the level: composition, depth, pace, polish, how type and image work together. Take the level, never a layout, an effect or a motif of one site.
 - **Motion carries the feeling.** Choreograph arrival, scroll and pointer with real easing curves, staggered timing and weight. Scroll-linked motion, pinned sections, view transitions, SVG drawing, canvas, WebGL or WebGPU shaders and 3D are open when the concept calls for them; the craft study says what the web can now do. GSAP (with ScrollTrigger), Three.js, Lenis and similar libraries may be loaded from cdn.jsdelivr.net, unpkg.com or cdnjs.cloudflare.com.
-- **Images.** Make what the concept needs: 3D scenes and objects, shaders, generative fields, SVG illustration, canvas. Use the business's own pictures from the project where the concept calls for them (copy them in with `asset`). Never a made-up photograph presented as a real client, person or place. Where the real site will use a commissioned image, make the closest thing in code rather than leaving an empty frame; the concept note says what to commission.
+- **Images.** Only those the concept's `visuals` list names: type, precise geometry, abstract fields and shaders, diagrams and interfaces from true facts, and the business's own pictures (copy them in with `asset`). Never draw or model people, hands, objects, rooms or machines in code, and never a stand-in for art that does not exist: the page is complete without it, and the concept note says what to commission. Never a made-up photograph presented as a real client, person or place.
 - **Type follows the idea.** Load the concept's faces from fonts.googleapis.com, fonts.bunny.net or api.fontshare.com.
 - **Not the slop.** No centred-headline-plus-gradient hero, no row of three rounded cards, no everything-fades-up-on-scroll, no default shadows. Check the template study's tells and take out any your page has that the concept did not ask for.
 - **The words are true.** Every claim, name, number, date and status comes from the study or the live site.
@@ -36,4 +58,4 @@ Run the `film` command. It films the first screen at moments after loading, the 
 
 ## When you revise
 
-When this brief points you at what the stranger saw (`look.json`) and what the film found broken, revise the pages you made: fix everything broken first, then change what the look asks, within the concept. Do not change what the concept is. Film again before you finish.
+When this brief points you at what the stranger saw (`look.json`), what the finish reviewer found (`finish.json`) and what the film found broken, revise the pages you made: fix everything broken first, then everything that kept the page from passing the finish check, then change what the look asks, within the concept. Where something looks crude or cluttered, take it out or replace it with something that can be made well; a smaller page that looks finished beats a richer one that does not. Do not change what the concept is. Film again before you finish.

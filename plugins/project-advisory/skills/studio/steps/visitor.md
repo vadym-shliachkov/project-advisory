@@ -6,6 +6,7 @@ For each idea, say in a few sentences:
 
 - Would a site built on it make them stop in the first ten seconds, and stay?
 - Would they understand what the business does, and that it is for them?
+- Would the person who decides to buy take it seriously, and show it to a colleague as the company they are about to trust? Would it read to them as a story, a game or a set?
 - Is the belief something they recognise as true and want, or something the business says about itself?
 - Would they remember it the next day, and tell someone?
 - Would anything in it get in their way: finding what they came for, getting in touch, on a phone, on the tenth visit?
@@ -13,7 +14,7 @@ For each idea, say in a few sentences:
 
 Read each idea with the form another seat took it further (`bolder.json`). Never count it against an idea that it is bold or unusual: visitors remember the sites that are. Count it against an idea only when it costs them something. A wrong word or claim costs them little once it is corrected: say what to correct, and judge the idea.
 
-Flags, any that apply: `slogan`, `no-feeling`, `not-this-business`, `gets-in-the-way`.
+Flags, any that apply: `staged`, `slogan`, `no-feeling`, `not-this-business`, `gets-in-the-way`.
 
 ## Rounds
 

@@ -13,13 +13,14 @@ Every idea claims to be **a belief about this business**, **its own**, **new**, 
 | Flag | The question |
 |---|---|
 | `slogan` | Is it a tagline or a description of the services, not an idea? Does anything follow from it that a visitor would see and feel? |
-| `cannot-see` | Is the metaphor something you can picture and that can move, or only words? Could two designers grow it into two different worlds, or into nothing? |
+| `cannot-see` | Does the metaphor give visible rules of arrangement and movement, or only words? Could two designers grow it into two different systems, or into nothing? |
+| `staged` | Does it only work as a drawn scene with props (a room, a machine, a person, everyday objects)? Would it read as a children's book, a game or a theatre set to the people who decide? Say which rule of layout or movement could carry it instead; with none, it falls. |
 | `not-this-business` | The swap test: put a rival's name on it. Does the belief still fit? |
 | `not-new` | Is it what sites of this trade, or the honoured sites, already say and show, despite the seat's prior-art search? |
 | `copy` | Is it another site's idea? Look with your eyes (the `look` and `probe` commands on the nearest site); name the site by its address and say how close. The same principle with another reason is not a copy. |
 | `type-only` | Does it come down to a rule about type, labels or layout? |
 | `no-feeling` | Would anyone feel anything? |
-| `cannot-feed` | Does it need material nobody could have, make or commission? Images made for the site can be had: needing them is not this flag. |
+| `cannot-feed` | Does it need pictures nobody has: illustration, 3D scenes, photographs that do not exist? The studio cannot make or commission them (type, geometry, data and the business's own pictures are what it has). |
 | `fact` | Does it say something untrue about the business (a claim, a name, a number, a place or person shown as a client's)? Say what is wrong and what the words should say instead. |
 
 **A `fact` is fixed by changing the words, never by killing the idea.** Press with it so the proposer narrows the belief; never press with it against the metaphor or the feeling. Do not attack an idea for what the records cannot prove when the idea claims nothing: a metaphor is not a claim.

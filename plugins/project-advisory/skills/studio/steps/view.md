@@ -16,7 +16,9 @@ For each sketch: **look at every picture of its film first**, before you read it
 - `design`: the first ten seconds, composition, the world, type, colour, the quality of the motion.
 - `usability`: finding what one came for, the phone, less motion, anything broken in the film.
 - `creativity`: the core idea carried somewhere no site of this kind has gone; every choice the idea's.
-- `content`: does it say what this business is, in its words, truly.
+- `content`: does it say what this business is, in its words, truly, and does the first screen say plainly what it does?
+- `finish`: how professionally it is made, apart from the idea. Look for crude or childish drawing, placeholders (empty boxes, grey bars standing for text), controls and widgets competing with the content, crowded or uneven type and spacing, tiny text. **If your words name such a fault, the score shows it**: a sketch with crude drawing or a placeholder scores 4 or less here, however creative.
+- `fit`: would the person who decides to buy take it seriously, and show it to a colleague as the company they are about to trust? A story-book, game or theatre register scores low unless the business sells one.
 - `goal` (only when the person set a goal, at the top of your brief): how far it reaches it.
 
 Score what the sketch shows, not what its direction promises. Use the whole scale: a 5 is an ordinary site of the trade, an 8 is one a jury would shortlist, a 10 is a site of the day. Do not give every sketch the same scores.
@@ -26,5 +28,5 @@ Score what the sketch shows, not what its direction promises. Use the whole scal
 For every sketch: `direction`, the scores, `saw` (what you saw in the film, before reading the direction, and whether the idea came through: two to four sentences), `best` (the strongest thing in it), `worst` (what most holds it back).
 
 ```json
-{ "scores": [ { "direction": "D3", "design": 7, "usability": 6, "creativity": 8, "content": 6, "goal": 7, "saw": "…", "best": "…", "worst": "…" } ] }
+{ "scores": [ { "direction": "D3", "design": 7, "finish": 6, "fit": 7, "usability": 6, "creativity": 8, "content": 6, "goal": 7, "saw": "…", "best": "…", "worst": "…" } ] }
 ```

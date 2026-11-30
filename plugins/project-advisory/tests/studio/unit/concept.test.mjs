@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { COMMANDS, STUDY, MAX_REVISIONS, ideaErrors, directionErrors, pageErrors, findStudies, deal, total, ideaTotal } from '../../../skills/studio/scripts/studio.mjs';
+import { COMMANDS, STUDY, MAX_REVISIONS, ideaErrors, directionErrors, pageErrors, findStudies, deal, total, ideaTotal, visualErrors, conceptErrors, systemErrors, finishGate, makeLineup, rememberUnusable } from '../../../skills/studio/scripts/studio.mjs';
 import { detectTech } from '../../../skills/studio/scripts/lib/probe.mjs';
-import { blockingOf, unreadable, contrast, decodePng } from '../../../skills/studio/scripts/lib/film.mjs';
+import { BLOCKING, blockingOf, unreadable, contrast, decodePng } from '../../../skills/studio/scripts/lib/film.mjs';
 import zlib from 'node:zlib';
 
 process.env.COUNCIL_NO_BROWSER = '1';
@@ -41,6 +41,10 @@ const idea = (over = {}) => ({
 });
 const seatIdea = (dealt, over = {}) => idea({ answers: dealt.framings[0], cards: [dealt.cards[0]], priorArt: { exists: 'partly', searched: 'Searched for kiln and fire sites of potteries and studios.', nearest: 'A glassworks site with a furnace video.', difference: 'Theirs shows the furnace; here the fire decides the work.' }, ...over });
 
+const VISUALS = [{ what: 'the glow, a soft field of light that breathes', source: 'geometry' }, { what: 'the pottery\'s photograph of the kiln', source: 'own', from: 'img/kiln.jpg' }];
+const SYSTEM = { type: [{ role: 'display', size: 72, phoneSize: 40, lineHeight: 1.05 }, { role: 'body', size: 18, phoneSize: 16, lineHeight: 1.55 }, { role: 'label', size: 13, phoneSize: 13, lineHeight: 1.4 }], grid: '12 columns, 80 px margins; 1 column on a phone', spacing: [8, 16, 32, 96], colour: [{ role: 'ground', value: '#1a1714' }, { role: 'text', value: '#f2ede6' }] };
+const finishOf = (pictures, by) => ({ lineup: pictures.map((picture) => ({ picture, finish: by[picture] ?? 7, why: 'Even spacing and a clear order.' })), faults: [], audience: { plain: true, says: 'A pottery that fires its pots with wood.', trust: 8, why: 'It looks made with care, and says what it sells.' } });
+
 // A visual direction: the chosen idea grown into a world, every choice saying what of the idea it carries.
 const direction = (over = {}) => ({
   name: 'The kiln at night', tagline: 'Three days of fire, felt in one breath of light.',
@@ -53,6 +57,7 @@ const direction = (over = {}) => ({
   motion: [1, 2, 3].map((i) => ({ name: `M${i}`, trigger: 'scroll', what: 'the glow breathes', means: 'the fire being stoked: patience' })),
   moment: 'Scrolling to the end, the fire dies down and the first pot comes out, still glowing.',
   hero: 'A dark screen, the kiln mouth glowing low in the middle, one line of words above it.',
+  visuals: VISUALS,
   ...over,
 });
 
@@ -65,7 +70,7 @@ const FRAME = {
 };
 
 // The judge's choice of the core ideas to build: the best scored, each written out as it will be grown.
-const iscore = (id, n = 6, over = {}) => ({ idea: id, visual: n, own: n, fresh: n, clear: n, ...over });
+const iscore = (id, n = 6, over = {}) => ({ idea: id, visual: n, own: n, fresh: n, clear: n, fit: n, ...over });
 const worked = (id, over = {}) => ({ id, name: id === 'I1' ? 'Fire decides' : `Idea ${id}`, belief: idea().belief, pillars: idea().pillars, metaphor: idea().metaphor, feeling: idea().feeling, tagline: 'Three days of fire in every pot.', ...over });
 const choice = (ids, chosen, over = {}) => ({
   chosen,
@@ -93,6 +98,7 @@ const concept = (name = 'The kiln at night') => ({
     voice: 'Few words, like a firing log: "Day two. Stoked at four."',
     onlyThem: idea().onlyThem,
     needs: ['Photographs of the firing'],
+    plain: 'A pottery that fires every pot with wood for three days.', visuals: VISUALS,
 });
 
 // The judge's picks: for each idea being built, the best scored of its directions, worked out in full.
@@ -105,7 +111,7 @@ const pick = (byIdea, over = {}) => ({
 const GOOD_PAGE = '<!doctype html><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="https://fonts.bunny.net/css?family=fraunces"><script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script><svg xmlns="http://www.w3.org/2000/svg"></svg><style>@media (prefers-reduced-motion: reduce){*{animation:none}}</style><img src="assets/kiln.jpg"><h1>The kiln</h1>';
 const note = (id, presses) => ({ idea: id, says: 'Close to nothing the trade says; one belief throughout; it would feel warm.', strongest: 'the glow of the kiln', flags: [], presses });
 const SKETCH = GOOD_PAGE.replace('<img src="assets/kiln.jpg">', '<canvas></canvas>');
-const score = (id, n = 6, over = {}) => ({ direction: id, design: n, usability: n, creativity: n, content: n, ...over });
+const score = (id, n = 6, over = {}) => ({ direction: id, design: n, finish: n, fit: n, usability: n, creativity: n, content: n, ...over });
 const seen = (id, n) => ({ ...score(id, n), saw: 'A dark screen with a low orange glow that breathes as the page scrolls.', best: 'the glow of the kiln mouth', worst: 'the words are small on the phone' });
 
 test('a core idea is a belief, three pillars, a metaphor and a feeling, said before any look; a rule about type or a detail of the look is refused', () => {
@@ -357,6 +363,9 @@ test('a session runs from the studies through core ideas and their debate to the
   put(path.join(dir, 'concepts', 'I1', 'page', 'pot.html'), '<!doctype html><meta name="viewport" content="width=device-width"><style>@media (prefers-reduced-motion: reduce){*{animation:none}}</style><h1>A pot</h1><p>The palette: ash and flame.</p>');
   assert.ok(run('done', { root, role: 'builder:I1' }).errors.some((e) => /pot\.html talks about the design/.test(e)), 'every page is checked, inner pages too');
   for (const k of ['I1', 'I3', 'I4']) put(path.join(dir, 'concepts', k, 'page', 'pot.html'), '<!doctype html><meta name="viewport" content="width=device-width"><style>@media (prefers-reduced-motion: reduce){*{animation:none}}</style><h1>A pot</h1><p>Fired for three days.</p>');
+  assert.ok(run('done', { root, role: 'builder:I3' }).errors.some((e) => /system\.json/.test(e)), 'the still page\'s design system is written down');
+  for (const k of ['I1', 'I3', 'I4']) put(path.join(dir, 'concepts', k, 'system.json'), SYSTEM);
+  assert.ok(run('done', { root, role: 'builder:I3' }).ok);
   r = run('next', { root });
   assert.equal(r.to, 'done', 'without a browser nobody looks, and the session says so');
   assert.ok(r.warnings.some((w) => /I3 could not be filmed, so nobody looked/.test(w)));
@@ -452,8 +461,8 @@ test('with a goal, every member reads it first, and the judge and the stranger r
 });
 
 
-const LOOK = { saw: { business: 'A pottery, perhaps a glassworks', idea: 'That the fire, not the potter, finishes every pot.', feeling: 'warm and patient', motion: 'The glow breathes between the frames; the pots rise one by one as the page scrolls.' }, scores: { design: 7, usability: 6, creativity: 7, content: 7 } };
-const FILM_BROKEN = { views: { phone: { issues: [{ kind: 'overflow', what: 'The page is 610 px wide in a 390 px window, so it scrolls sideways.' }, { kind: 'tiny', what: 'small print' }], errors: [] }, desktop: { issues: [], errors: [{ kind: 'exception', what: 'TypeError: x is undefined' }, { kind: 'load', what: 'a font failed' }] } } };
+const LOOK = { saw: { business: 'A pottery, perhaps a glassworks', idea: 'That the fire, not the potter, finishes every pot.', feeling: 'warm and patient', motion: 'The glow breathes between the frames; the pots rise one by one as the page scrolls.' }, scores: { design: 7, finish: 7, fit: 7, usability: 6, creativity: 7, content: 7 } };
+const FILM_BROKEN = { views: { phone: { issues: [{ kind: 'overflow', what: 'The page is 610 px wide in a 390 px window, so it scrolls sideways.' }, { kind: 'clipped', what: 'a line cut off' }], errors: [] }, desktop: { issues: [], errors: [{ kind: 'exception', what: 'TypeError: x is undefined' }, { kind: 'load', what: 'a font failed' }] } } };
 
 test('each concept goes back to its builder when its stranger asks or its film finds it broken, up to three times, on its own', () => {
   const root = project();
@@ -462,11 +471,11 @@ test('each concept goes back to its builder when its stranger asks or its film f
   put(path.join(dir, 'pick.json'), pick({ I1: ['D1'], I2: ['D2'] }));
   const c1 = path.join(dir, 'concepts', 'I1');
   const c2 = path.join(dir, 'concepts', 'I2');
-  for (const c of [c1, c2]) put(path.join(c, 'page', 'index.html'), SKETCH);
+  for (const c of [c1, c2]) { put(path.join(c, 'page', 'index.html'), SKETCH); put(path.join(c, 'system.json'), SYSTEM); }
   put(path.join(c1, 'film', 'film.json'), FILM_BROKEN);
   put(path.join(c2, 'film', 'film.json'), { views: {} });
   put(path.join(dir, 'studio.json'), { ...state(dir), phase: 'look', selected: ['I1', 'I2'], builds: { I1: { state: 'look', revisions: 0 }, I2: { state: 'look', revisions: 0 } } });
-  assert.deepEqual(run('status', { root }).turns.map((t) => t.role), ['eye:I1', 'eye:I2'], 'one stranger per concept');
+  assert.deepEqual(run('status', { root }).turns.map((t) => t.role), ['eye:I1', 'finish:I1', 'eye:I2', 'finish:I2'], 'a stranger and a finish reviewer per concept');
 
   // The eye's look must come after the latest film of its concept.
   put(path.join(c1, 'look.json'), { ...LOOK, verdict: 'ready' });
@@ -483,8 +492,10 @@ test('each concept goes back to its builder when its stranger asks or its film f
 
   // I1 is ready by its stranger but broken by its film: it goes back; I2 is done.
   assert.deepEqual(blockingOf(FILM_BROKEN), ['phone: The page is 610 px wide in a 390 px window, so it scrolls sideways.', 'desktop: a script error: TypeError: x is undefined']);
-  assert.equal(run('next', { root }).to, 'revise');
-  assert.deepEqual(state(dir).builds, { I1: { state: 'revise', revisions: 1 }, I2: { state: 'done', revisions: 0 } });
+  assert.equal(run('next', { root }).ok, false, 'next waits for the finish reviewers');
+  assert.equal(run('next', { root, force: true }).to, 'revise');
+  assert.deepEqual(Object.fromEntries(Object.entries(state(dir).builds).map(([k, v]) => [k, [v.state, v.revisions]])), { I1: ['revise', 1], I2: ['done', 0] });
+  assert.equal(state(dir).builds.I2.ready, false, 'a finish that was not checked is not ready');
   assert.ok(fs.existsSync(path.join(c1, 'looks', 'look-0.json')), 'every look is kept');
   assert.deepEqual(run('status', { root }).turns.map((t) => t.role), ['builder:I1'], 'only the concept sent back is revised');
   const b = run('brief', { root, role: 'builder:I1' }).markdown;
@@ -497,7 +508,7 @@ test('each concept goes back to its builder when its stranger asks or its film f
   // After the third revision the session ends, and the concept's note says what is still broken.
   put(path.join(dir, 'studio.json'), { ...state(dir), phase: 'look', builds: { I1: { state: 'look', revisions: MAX_REVISIONS }, I2: { state: 'done', revisions: 0 } } });
   put(path.join(c1, 'look.json'), { ...LOOK, verdict: 'revise', fixes: ['Show a pot sooner.'] });
-  const r = run('next', { root });
+  const r = run('next', { root, force: true });
   assert.equal(r.to, 'done');
   assert.ok(r.warnings.some((w) => /I1: after 3 revisions the film still finds 2/.test(w)));
   assert.match(fs.readFileSync(path.join(c1, 'concept.md'), 'utf8'), /Still broken on the page[\s\S]*610 px wide/);
@@ -506,7 +517,9 @@ test('each concept goes back to its builder when its stranger asks or its film f
   const one = c.concepts.find((x) => x.idea.id === 'I1');
   assert.equal(one.revisions, MAX_REVISIONS);
   assert.equal(one.stillBroken.length, 2);
-  assert.equal(one.look.scores.total, 6.7);
+  assert.equal(one.look.scores.total, 6.85);
+  assert.equal(one.ready, false, 'with no finish check, nothing is called ready');
+  assert.equal(one.finish.checked, false);
 });
 
 
@@ -540,11 +553,118 @@ test('the debate stops after the third round even when something is still presse
   assert.deepEqual(state(dir).standing, ['I1']);
 });
 
+test('only what can be made well: every visual names its source, and a picture of the business must be a file that exists', () => {
+  const root = project();
+  assert.deepEqual(visualErrors(VISUALS, 'x', root), []);
+  assert.ok(visualErrors(undefined, 'x').some((e) => /one to twelve/.test(e)));
+  assert.ok(visualErrors([{ what: 'a drawn hand shaping a pot', source: 'illustration' }], 'x').some((e) => /does not draw people, hands/.test(e)));
+  assert.ok(visualErrors([{ what: 'the pots on their shelf', source: 'own' }], 'x', root).some((e) => /from: the path/.test(e)));
+  assert.ok(visualErrors([{ what: 'the pots on their shelf', source: 'own', from: 'img/none.jpg' }], 'x', root).some((e) => /not a file under the project/.test(e)));
+  assert.ok(visualErrors([{ what: 'the pots on their shelf', source: 'own', from: '../kiln.jpg' }], 'x', root).some((e) => /not a file under the project/.test(e)));
+  assert.ok(directionErrors(direction({ visuals: [] })).some((e) => /visuals/.test(e)));
+  assert.ok(conceptErrors({ ...concept(), plain: '' }).some((e) => /plain/.test(e)), 'a concept says what its first screen says the business does');
+});
+
+test('a sketch that looks amateur is not picked over one of the same idea that does not, and fit counts', () => {
+  assert.ok(total(score('D1', 8, { finish: 3, fit: 4 }), false) < total(score('D2', 7), false), 'creativity does not carry an unfinished, unfit page');
+  assert.ok(ideaTotal(iscore('I1', 8, { fit: 3 }), false) < ideaTotal(iscore('I2', 7), false), 'an idea its buyers would not trust falls behind');
+  const root = project();
+  const { dir } = run('init', { root });
+  put(path.join(dir, 'studio.json'), { ...state(dir), phase: 'pick', selected: ['I1'], directions: { D1: { seat: 'idea', idea: 'I1' }, D2: { seat: 'material', idea: 'I1' } }, sketched: ['D1', 'D2'] });
+  const p = pick({ I1: ['D1', 'D2'] }, { scores: [score('D1', 9, { finish: 4 }), score('D2', 6)] });
+  put(path.join(dir, 'pick.json'), p);
+  assert.ok(run('done', { root, role: 'judge' }).errors.some((e) => /looks amateur/.test(e)), 'the crude sketch is refused however well it scores otherwise');
+  p.picks[0].chosen = 'D2';
+  put(path.join(dir, 'pick.json'), p);
+  assert.deepEqual(run('done', { root, role: 'judge' }).errors ?? [], []);
+});
+
+test('the builder settles a design system for the still page, with no type under 12 px', () => {
+  assert.deepEqual(systemErrors(SYSTEM), []);
+  assert.ok(systemErrors(null).some((e) => /has not been written/.test(e)));
+  assert.ok(systemErrors({ ...SYSTEM, type: [...SYSTEM.type, { role: 'tag', size: 10, phoneSize: 10, lineHeight: 1.2 }] }).some((e) => /under 12 px/.test(e)));
+  assert.ok(BLOCKING.includes('tiny'), 'text too small to read sends the page back');
+});
+
+test('the finish gate is worked out by the script: amateur faults, standing beside honoured sites, trust and a plain first screen', () => {
+  const key = { '01': { ours: true, from: 'desktop-t4.jpg' }, '02': { ours: false }, '03': { ours: false }, '04': { ours: false }, '05': { ours: true, from: 'desktop-s2.jpg' } };
+  const good = finishOf(['01', '02', '03', '04', '05'], { '01': 7, '02': 8, '03': 8, '04': 7, '05': 7 });
+  assert.deepEqual(finishGate(good, key).reasons, []);
+  assert.equal(finishGate(good, key).references, 8);
+  // The honoured pictures are first screens: ours is held to them within a point, our deeper screens within two.
+  assert.equal(finishGate(finishOf(Object.keys(key), { '01': 7, '02': 8, '03': 8, '04': 8, '05': 6 }), key).pass, true, 'a plainer screen further down is not held to an honoured opening');
+  assert.ok(finishGate(finishOf(Object.keys(key), { '01': 8, '02': 8, '03': 8, '04': 8, '05': 5 }), key).reasons.some((r) => /further down scored 5/.test(r)));
+  assert.ok(finishGate({ ...good, faults: [{ kind: 'crude-drawing', where: 'desktop-s2.jpg', what: 'The hand is a flat mitten shape.' }] }, key).reasons.some((r) => /crude-drawing/.test(r)), 'one crude drawing fails the page whatever its scores');
+  assert.equal(finishGate({ ...good, faults: [{ kind: 'spacing', where: 'desktop-s2.jpg', what: 'Uneven gaps between the rows.' }] }, key).pass, true, 'a lesser fault does not fail it alone');
+  assert.ok(finishGate(finishOf(Object.keys(key), { '01': 5, '02': 8, '03': 8, '04': 8, '05': 6 }), key).reasons.some((r) => /under the honoured sites/.test(r)));
+  assert.ok(finishGate({ ...good, audience: { ...good.audience, trust: 5 } }, key).reasons.some((r) => /trust 5/.test(r)));
+  assert.ok(finishGate({ ...good, audience: { ...good.audience, plain: false } }, key).reasons.some((r) => /plainly/.test(r)));
+  assert.equal(finishGate({ ...good, lineup: good.lineup.map((x) => (['01', '05'].includes(x.picture) ? { picture: x.picture, unusable: true } : x)) }, key).pass, false, 'a page whose own screens were not scored does not pass');
+});
+
+test('the line-up hides our screens among honoured ones, and the finish reviewer is told nothing of the concept', () => {
+  const root = project();
+  const { dir } = run('init', { root, goal: 'A site that could win Site of the Day.' });
+  const old = path.join(root, '.project-health', 'studio', '2026-01-01', 'study');
+  const names = ['alpha-example-desktop.png', 'beta-example-desktop.png', 'gamma-example-desktop.png'];
+  fs.appendFileSync(path.join(old, 'awards.md'), `\nPictures: \`${names.join('\`, \`')}\`\n`);
+  const shot = 'x'.repeat(60_000);
+  for (const n of [...names, 'rival-example-desktop.png']) put(path.join(old, 'looks', n), shot);
+  // Named by the study too, but one is a flat loading screen and one a reviewer already found unusable.
+  fs.appendFileSync(path.join(old, 'awards.md'), '\n`blank-example-desktop.png`, `error-example-desktop.png`\n');
+  put(path.join(old, 'looks', 'blank-example-desktop.png'), 'png');
+  put(path.join(old, 'looks', 'error-example-desktop.png'), shot);
+  put(path.join(old, 'looks', 'unusable.json'), ['error-example-desktop.png']);
+  const c1 = path.join(dir, 'concepts', 'I1');
+  for (const f of ['desktop-t1.jpg', 'desktop-t4.jpg', 'desktop-s1.jpg', 'desktop-s2.jpg', 'desktop-s3.jpg', 'desktop-s10.jpg', 'phone-t1.jpg']) put(path.join(c1, 'film', f), 'jpg');
+  const key = makeLineup(dir, state(dir), 'I1', root);
+  assert.deepEqual(Object.values(key).filter((v) => v.ours).map((v) => v.from).sort(), ['desktop-s2.jpg', 'desktop-s3.jpg', 'desktop-t4.jpg'], 'the settled first screen and two further down');
+  assert.deepEqual(Object.values(key).filter((v) => !v.ours).map((v) => v.from).sort(), names, 'only the sites the awards study names, without blank or unusable screens');
+  const alpha = Object.keys(key).find((n) => key[n].from === names[0]);
+  rememberUnusable({ lineup: [{ picture: alpha, unusable: true }] }, key);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(old, 'looks', 'unusable.json'), 'utf8')), [names[0], 'error-example-desktop.png'], 'a screen the reviewer found unusable is not shown again');
+  assert.equal(fs.readdirSync(path.join(c1, 'lineup')).length, 6);
+  assert.ok(fs.readdirSync(path.join(c1, 'lineup')).every((f) => /^\d\d\.(png|jpg)$/.test(f)), 'numbers only, no names');
+
+  put(path.join(dir, 'idea.json'), choice(['I1'], ['I1']));
+  put(path.join(dir, 'pick.json'), pick({ I1: ['D1'] }));
+  put(path.join(c1, 'page', 'index.html'), SKETCH);
+  put(path.join(c1, 'film', 'film.json'), { views: {} });
+  put(path.join(dir, 'studio.json'), { ...state(dir), phase: 'look', selected: ['I1'], builds: { I1: { state: 'look', revisions: 0 } }, lineups: { I1: key } });
+  const turns = run('status', { root }).turns;
+  assert.deepEqual(turns.map((t) => t.role), ['eye:I1', 'finish:I1']);
+  assert.equal(turns[1].model, 'strongest');
+  assert.doesNotMatch(turns[1].task, /I1(?!\b)|built on/, 'its task does not say which idea the page rests on');
+  const brief = run('brief', { root, role: 'finish:I1' }).markdown;
+  for (const want of ['finish reviewer', 'line-up', path.join('concepts', 'I1', 'film'), 'finish.json']) assert.ok(brief.includes(want), want);
+  for (const hidden of ['Fire decides', 'idea.json', 'pick.json', 'awards.md', 'business.md', 'Site of the Day']) assert.ok(!brief.includes(hidden), hidden);
+
+  // A crude drawing sends the page back to its builder with the reason; after the last revision it is not ready.
+  put(path.join(c1, 'look.json'), { ...LOOK, scores: { ...LOOK.scores, goal: 7 }, goal: { meets: 'partly', why: 'The fire lands, the rest is thin.' }, verdict: 'ready' });
+  put(path.join(c1, 'finish.json'), { ...finishOf(Object.keys(key), {}), faults: [{ kind: 'crude-drawing', where: 'desktop-s2.jpg', what: 'The pot is a flat toy shape.' }] });
+  assert.ok(run('done', { root, role: 'finish:I1' }).ok);
+  assert.equal(run('next', { root }).to, 'revise', 'the stranger said ready, the finish check did not');
+  const again = run('brief', { root, role: 'builder:I1' }).markdown;
+  assert.match(again, /did not pass the finish check/);
+  assert.match(again, /flat toy shape/);
+  assert.match(again, /picture \d\d is your desktop-t4\.jpg/);
+  put(path.join(dir, 'studio.json'), { ...state(dir), phase: 'look', builds: { I1: { state: 'look', revisions: MAX_REVISIONS } } });
+  const later = new Date(Date.now() + 1000);
+  for (const f of ['look.json', 'finish.json']) fs.utimesSync(path.join(c1, f), later, later);
+  const r = run('next', { root });
+  assert.equal(r.to, 'done');
+  assert.ok(r.warnings.some((w) => /I1 is not ready/.test(w)));
+  assert.match(fs.readFileSync(path.join(c1, 'concept.md'), 'utf8'), /Is it ready to show\?[\s\S]*\*\*No\.\*\*[\s\S]*flat toy shape/);
+  const closed = run('close', { root }).concepts[0];
+  assert.equal(closed.ready, false);
+  assert.equal(closed.finish.checked, true);
+});
+
 test('the skill, its seats and every step it names exist, and the skill names only commands the script has', () => {
   const skill = fs.readFileSync(path.join(SKILL, 'SKILL.md'), 'utf8');
   const used = new Set([...skill.matchAll(/`ST (\w+)/g)].map((m) => m[1]));
   for (const cmd of used) assert.ok(COMMANDS[cmd], `SKILL.md uses ${cmd}`);
-  for (const step of ['_rules', ...Object.keys(STUDY), 'framer', 'provocations', 'seat', 'bolder', 'critic', 'visitor', 'reply', 'choose', 'grow', 'view', 'judge', 'builder', 'eye']) assert.ok(fs.existsSync(path.join(SKILL, 'steps', `${step}.md`)), step);
+  for (const step of ['_rules', ...Object.keys(STUDY), 'framer', 'provocations', 'seat', 'bolder', 'critic', 'visitor', 'reply', 'choose', 'grow', 'view', 'judge', 'builder', 'eye', 'finish']) assert.ok(fs.existsSync(path.join(SKILL, 'steps', `${step}.md`)), step);
   assert.ok(fs.existsSync(path.join(SKILL, 'references', 'examples.md')), 'the worked examples of a core idea');
   for (const seat of JSON.parse(fs.readFileSync(path.join(SKILL, 'references', 'seats.json'), 'utf8')).seats) assert.ok(seat.start && seat.grow, `${seat.role} has a place to start an idea and to grow one`);
   assert.ok(fs.existsSync(path.resolve(SKILL, '../../agents/designer.md')));

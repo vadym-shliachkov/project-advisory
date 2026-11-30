@@ -9,10 +9,11 @@ Read the five worked examples again (the path is under "Your material"): each sh
 `directions/<your id>.json`:
 
 - `name`: the direction in two to six words, and `tagline`: one line that says the idea as this direction shows it ("Scientific complexity expressed through geometry, movement and structure").
-- `metaphor`: how the idea's metaphor becomes visible in your direction: what the visitor actually sees that stands for it.
+- `metaphor`: the rules the idea's metaphor gives your direction: how the page is arranged, how parts join and change, how things move. Not a scene that acts it out.
 - `world`: what the visitor sees: the space, the light, the materials, the forms, the depth. Two to five sentences, so a painter could paint it.
 - `forms`: the shapes and how they behave, and what each stands for.
-- `imagery`: what images there are and where each comes from: the business's own pictures, made in code for the page (3D, shaders, SVG, canvas), or commissioned for the real site (say exactly what). Never a made-up photograph presented as a real client, person or place.
+- `imagery`: what images there are and where each comes from, within what can be made well (see the rules at the end).
+- `visuals`: everything on the page that is a picture, one to twelve entries, each `{ what, source }` with `source` one of `type`, `geometry`, `data` or `own`; an `own` picture adds `from`, its path under the project (the check refuses a file that is not there). Nothing else may appear on the page.
 - `colour`: two to eight colours, each `{ name, value: "#rrggbb", means }`. **`means` says what part of the idea the colour carries** ("deep teal: authority and trust, the controlled process"). A colour that carries nothing is decoration: leave it out.
 - `type`: one to three faces from Google Fonts, Bunny Fonts or Fontshare, each `{ role, family, means }`: what of the idea the letters carry.
 - `motion`: three to seven movements, each `{ name, trigger, what, means }`: what moves, when, and what part of the idea the movement shows ("shapes merging into one: separate steps becoming one result").
@@ -20,6 +21,18 @@ Read the five worked examples again (the path is under "Your material"): each sh
 - `hero`: the first screen, described so it can be drawn.
 
 Every choice answers one question: **what of the idea does this carry?** If you cannot say, it does not belong.
+
+## Settle the still screen first
+
+Before anything moves, make the first screen work as a still: it must look like a finished page from a professional studio with every animation off.
+
+- **A type scale** of a few clear steps, nothing under 12 px, body text 15 px or more; display lines spaced so letters and lines never crowd.
+- **One grid** and a few spacing steps; every edge sits on it.
+- **A role for each colour**; the accent is used rarely enough to mean something.
+- **One focal point** to a screen. At most one thing pinned besides the menu: no gauges, timelines, status chips or counters competing with the content.
+- **No placeholder** of any kind: no empty boxes, grey bars standing for text, stand-in shapes for pictures.
+
+Film it, open the picture with less motion, and fix the still before you add movement. A layout or type fix at this stage is the craft, not a correction to apologise for.
 
 ## What you build: the sketch
 
@@ -32,7 +45,7 @@ Every choice answers one question: **what of the idea does this carry?** If you 
 
 ### Craft
 
-- **Images.** Make them: Three.js, WebGL or WebGPU shaders, canvas, SVG drawing, CSS. A rendered object, a lit space, a generative field, an illustrated world: all open. Use the business's own pictures when the direction calls for them (the `asset` command copies them in). Where the real site would use a commissioned image, make the closest thing in code rather than an empty frame.
+- **Images.** Only those your `visuals` list names. Type, precise geometry, abstract fields and shaders (Three.js, WebGL or WebGPU, canvas, SVG, CSS), diagrams and interfaces from true facts, and the business's own pictures (the `asset` command copies them in). Where no picture exists, design the page so that it is complete without one.
 - **Motion.** Real easing, staggered timing and weight. GSAP (with ScrollTrigger), Three.js, Lenis and similar libraries may be loaded from cdn.jsdelivr.net, unpkg.com or cdnjs.cloudflare.com; fonts from fonts.googleapis.com, fonts.bunny.net or api.fontshare.com.
 - **Nothing broken.** No text over text, no link covered, no text on a ground it cannot be read on (a line that crosses from a dark shape onto a light ground), nothing wider than the screen. When a layering is meant (a huge word set behind a line on purpose), mark the back element `data-film-ok`.
 
@@ -45,6 +58,7 @@ The check refuses a direction whose colours, faces or movements do not say what 
 ```json
 {
   "name": "…", "tagline": "…", "metaphor": "…", "world": "…", "forms": "…", "imagery": "…",
+  "visuals": [ { "what": "…", "source": "geometry" }, { "what": "…", "source": "own", "from": "images/…" } ],
   "colour": [ { "name": "…", "value": "#0b1d2a", "means": "…" } ],
   "type": [ { "role": "…", "family": "…", "means": "…" } ],
   "motion": [ { "name": "…", "trigger": "on arrival", "what": "…", "means": "…" } ],

@@ -4,6 +4,8 @@ Five sites from other trades, described by their trade only. Each rests on **one
 
 Read each in two halves: first the idea (what the business is, said as a belief, the three things it stands on, and the metaphor that stands for it), then how the idea became visible.
 
+Notice that the metaphor **sets rules** more than it is pictured: the first firm shows no laboratory, only two shapes and how they transform. Where an example shows a real thing large (a watch, the places of a research story), that thing is what the business sells or studies, in pictures made by professionals who had it. This studio has only type, geometry, data and the pictures a business already has: never read an example as leave to draw a scene.
+
 ---
 
 ## 1. A biotech manufacturer: "Engineered precision"

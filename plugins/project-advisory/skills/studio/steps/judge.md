@@ -8,26 +8,30 @@ Up to three core ideas were chosen to build (`idea.json`, and listed under "Your
 
 As an awards jury does, from 1 to 10 each:
 
-- `design` (40%): the first ten seconds, composition, the world, type, colour, the quality of the motion. Would it stop someone?
-- `usability` (30%): can a visitor find what they came for, on a phone, by keyboard, with less motion asked for; is anything broken in the film?
-- `creativity` (20%): does it carry its core idea somewhere no site of this kind has gone; is every choice the idea's, not a template's or a collection of effects?
-- `content` (10%): does it say what this business is, in its own words, truly?
+- `design` (25%): the first ten seconds, composition, the visual system, type, colour, the quality of the motion. Would it stop someone?
+- `finish` (20%): how professionally it is made, apart from the idea: crude or childish drawing, placeholders, competing controls, crowded or uneven type and spacing, tiny text. A sketch with crude drawing or a placeholder scores 4 or less.
+- `fit` (20%): would the person who decides to buy trust the business more for it, and show it to a colleague?
+- `usability` (15%): can a visitor find what they came for, on a phone, by keyboard, with less motion asked for; is anything broken in the film?
+- `creativity` (10%): does it carry its core idea somewhere no site of this kind has gone; is every choice the idea's, not a template's or a collection of effects?
+- `content` (10%): does it say what this business is, in its own words, truly, plainly on the first screen?
 - `goal` (only when the person set one): how far it reaches the person's goal.
 
 Score what you **saw**, not what the direction promises in words. A broken thing in the film costs it usability. Above all ask: **can you feel its core idea in it without being told?**
 
 ## Pick for each idea, and work it out
 
-`picks` holds one entry per idea being built: `idea` (its id), `chosen` (the **best scored** sketch among that idea's directions; the script refuses a pick below another of the same idea's sketches), `why` (why this is the strongest way to show the idea, from what you saw), `goal` when the person set one (`meets`: `yes`, `partly` or `no`, and `why`; be honest), `borrowed` (up to three things from other directions of the same idea, when they carry it better), and `concept`: the direction worked out in full, as the site will be built. **Every colour, face and movement says what of the core idea it carries** (`means`):
+`picks` holds one entry per idea being built: `idea` (its id), `chosen` (the **best scored** sketch among that idea's directions with a `finish` of 6 or more, or the best scored of all when none reaches 6; the script refuses any other), `why` (why this is the strongest way to show the idea, from what you saw), `goal` when the person set one (`meets`: `yes`, `partly` or `no`, and `why`; be honest), `borrowed` (up to three things from other directions of the same idea, when they carry it better), and `concept`: the direction worked out in full, as the site will be built. **Every colour, face and movement says what of the core idea it carries** (`means`):
 
 - `name`, `tagline`: the direction's name and its one line.
-- `metaphor`: how the idea's metaphor is seen on the site.
+- `metaphor`: the rules the idea's metaphor gives the site's layout and motion. Not a scene that acts it out. If the winning sketch stages it with drawn props, work the concept out without them.
 - `feeling`: what a visitor feels; `impression`: the overall impression, as a reader of the concept would sum it up ("scientific confidence and control").
 - `story`: three to eight beats: how the idea unfolds as a visitor moves down the first page, each one sentence of what they see and feel.
 - `palette`: two to eight colours, each `{ "name", "value": "#rrggbb", "means" }`.
 - `type`: one to three faces, each `{ "role", "family", "source", "means" }`, free from Google Fonts, Bunny Fonts or Fontshare (say in `means` when a licensed face would be better).
 - `forms`: the shapes, space, materials, light and texture, and what each stands for.
-- `imagery`: what images there are and where each comes from: the business's own, made in code for the page, and what to commission for the real site, described so it can be briefed. Never a made-up photograph presented as a real client, person or place.
+- `imagery`: what images there are and where each comes from, within what can be made well (see the rules at the end). The page must be complete with these alone; art that would make it better goes in `needs`.
+- `visuals`: everything on the site that is a picture, one to twelve `{ what, source, from }` entries (`source`: `type`, `geometry`, `data` or `own`; `own` adds `from`, the file's path under the project).
+- `plain`: the sentence on the first screen that says what the business does, and for whom, in words a stranger understands at once.
 - `motion`: three to seven movements, each `{ "name", "trigger", "what", "means", "feels", "duration", "easing" }`.
 - `moment`: `{ "what", "why" }`: the signature moment.
 - `hero`: the first screen, to be drawn.
@@ -40,12 +44,13 @@ Keep the concepts as different as their ideas are: three sites that look alike g
 
 ```json
 {
-  "scores": [ { "direction": "D3", "design": 8, "usability": 7, "creativity": 8, "content": 7, "goal": 8 } ],
+  "scores": [ { "direction": "D3", "design": 8, "finish": 7, "fit": 7, "usability": 7, "creativity": 8, "content": 7, "goal": 8 } ],
   "picks": [ {
     "idea": "I4", "chosen": "D3", "why": "…", "goal": { "meets": "partly", "why": "…" },
     "borrowed": [ { "from": "D6", "what": "…" } ],
     "concept": {
-      "name": "…", "tagline": "…", "metaphor": "…", "feeling": "…", "impression": "…",
+      "name": "…", "tagline": "…", "metaphor": "…", "feeling": "…", "impression": "…", "plain": "…",
+      "visuals": [ { "what": "…", "source": "geometry" } ],
       "story": ["…", "…", "…"],
       "palette": [ { "name": "…", "value": "#0b1d2a", "means": "…" } ],
       "type": [ { "role": "…", "family": "…", "source": "fonts.bunny.net", "means": "…" } ],
