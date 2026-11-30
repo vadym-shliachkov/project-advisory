@@ -43,7 +43,7 @@ const seatIdea = (dealt, over = {}) => idea({ answers: dealt.framings[0], cards:
 
 const VISUALS = [{ what: 'the glow, a soft field of light that breathes', source: 'geometry' }, { what: 'the pottery\'s photograph of the kiln', source: 'own', from: 'img/kiln.jpg' }];
 const SYSTEM = { type: [{ role: 'display', size: 72, phoneSize: 40, lineHeight: 1.05 }, { role: 'body', size: 18, phoneSize: 16, lineHeight: 1.55 }, { role: 'label', size: 13, phoneSize: 13, lineHeight: 1.4 }], grid: '12 columns, 80 px margins; 1 column on a phone', spacing: [8, 16, 32, 96], colour: [{ role: 'ground', value: '#1a1714' }, { role: 'text', value: '#f2ede6' }] };
-const finishOf = (pictures, by) => ({ lineup: pictures.map((picture) => ({ picture, finish: by[picture] ?? 7, why: 'Even spacing and a clear order.' })), faults: [], audience: { plain: true, says: 'A pottery that fires its pots with wood.', trust: 8, why: 'It looks made with care, and says what it sells.' } });
+const finishOf = (pictures, by, remembered = {}) => ({ lineup: pictures.map((picture) => ({ picture, finish: by[picture] ?? 7, memorable: remembered[picture] ?? 7, why: 'Even spacing and a clear order.' })), faults: [], audience: { plain: true, says: 'A pottery that fires its pots with wood.', trust: 8, why: 'It looks made with care, and says what it sells.' } });
 
 // A visual direction: the chosen idea grown into a world, every choice saying what of the idea it carries.
 const direction = (over = {}) => ({
@@ -594,6 +594,11 @@ test('the finish gate is worked out by the script: amateur faults, standing besi
   // The honoured pictures are first screens: ours is held to them within a point, our deeper screens within two.
   assert.equal(finishGate(finishOf(Object.keys(key), { '01': 7, '02': 8, '03': 8, '04': 8, '05': 6 }), key).pass, true, 'a plainer screen further down is not held to an honoured opening');
   assert.ok(finishGate(finishOf(Object.keys(key), { '01': 8, '02': 8, '03': 8, '04': 8, '05': 5 }), key).reasons.some((r) => /further down scored 5/.test(r)));
+  // A tidy page nobody would remember fails as surely as a crude one.
+  const tidy = finishOf(Object.keys(key), { '01': 8, '02': 8, '03': 8, '04': 8, '05': 8 }, { '01': 4, '02': 8, '03': 9, '04': 7, '05': 4 });
+  assert.ok(finishGate(tidy, key).reasons.some((r) => /first screen scored 4 for how memorable/.test(r)), 'a forgettable first screen fails');
+  assert.ok(finishGate({ ...good, faults: [{ kind: 'template', where: 'desktop-t4.jpg', what: 'A headline and two buttons on a plain ground.' }] }, key).reasons.some((r) => /template/.test(r)), 'a stock template look fails like clutter');
+  assert.equal(finishGate({ ...good, lineup: good.lineup.map(({ memorable, ...x }) => x) }, key).pass, true, 'a review written before memorable was scored is judged on finish alone');
   assert.ok(finishGate({ ...good, faults: [{ kind: 'crude-drawing', where: 'desktop-s2.jpg', what: 'The hand is a flat mitten shape.' }] }, key).reasons.some((r) => /crude-drawing/.test(r)), 'one crude drawing fails the page whatever its scores');
   assert.equal(finishGate({ ...good, faults: [{ kind: 'spacing', where: 'desktop-s2.jpg', what: 'Uneven gaps between the rows.' }] }, key).pass, true, 'a lesser fault does not fail it alone');
   assert.ok(finishGate(finishOf(Object.keys(key), { '01': 5, '02': 8, '03': 8, '04': 8, '05': 6 }), key).reasons.some((r) => /under the honoured sites/.test(r)));
@@ -617,8 +622,12 @@ test('the line-up hides our screens among honoured ones, and the finish reviewer
   put(path.join(old, 'looks', 'unusable.json'), ['error-example-desktop.png']);
   const c1 = path.join(dir, 'concepts', 'I1');
   for (const f of ['desktop-t1.jpg', 'desktop-t4.jpg', 'desktop-s1.jpg', 'desktop-s2.jpg', 'desktop-s3.jpg', 'desktop-s10.jpg', 'phone-t1.jpg']) put(path.join(c1, 'film', f), 'jpg');
+  assert.deepEqual(Object.values(makeLineup(dir, state(dir), 'I1', root)).filter((v) => v.ours).map((v) => v.from).sort(), ['desktop-s2.jpg', 'desktop-s3.jpg', 'desktop-t4.jpg'], 'the settled first screen and two further down');
+  // A frame caught at the seam between two sections is not one of them.
+  const fills = { 'desktop-s1.jpg': 1, 'desktop-s2.jpg': 0.6, 'desktop-s3.jpg': 1, 'desktop-s10.jpg': 0.9 };
+  put(path.join(c1, 'film', 'film.json'), { views: { desktop: { frames: Object.entries(fills).map(([file, fill]) => ({ file, kind: 'settled', fill })) } } });
   const key = makeLineup(dir, state(dir), 'I1', root);
-  assert.deepEqual(Object.values(key).filter((v) => v.ours).map((v) => v.from).sort(), ['desktop-s2.jpg', 'desktop-s3.jpg', 'desktop-t4.jpg'], 'the settled first screen and two further down');
+  assert.deepEqual(Object.values(key).filter((v) => v.ours).map((v) => v.from).sort(), ['desktop-s10.jpg', 'desktop-s3.jpg', 'desktop-t4.jpg'], 'only frames where one section fills the window');
   assert.deepEqual(Object.values(key).filter((v) => !v.ours).map((v) => v.from).sort(), names, 'only the sites the awards study names, without blank or unusable screens');
   const alpha = Object.keys(key).find((n) => key[n].from === names[0]);
   rememberUnusable({ lineup: [{ picture: alpha, unusable: true }] }, key);

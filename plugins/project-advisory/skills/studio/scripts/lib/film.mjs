@@ -160,7 +160,20 @@ const QA = `(() => {
   window.__filmScroller = scroller;
   const pos = scroller ? scroller.scrollTop : scrollY;
   const text = (document.body ? document.body.innerText : '').trim().length;
-  return { issues: out, texts, leaves: leaves.length, skipped, scrollY: Math.round(pos), docHeight: scroller ? scroller.scrollHeight : document.documentElement.scrollHeight, text, canvases: document.querySelectorAll('canvas').length };
+  // How much of the window the largest section of the page fills. Under three quarters, the frame is caught at a seam
+  // between two sections, a moment no visitor stops on. The sections are the children of the body, or of the one box
+  // that holds nearly all of the page (a main, a wrapper); what is fixed to the window is not a section.
+  const total = scroller ? scroller.scrollHeight : document.documentElement.scrollHeight;
+  const blocks = (p) => [...p.children].filter((el) => { const st = getComputedStyle(el); return st.position !== 'fixed' && st.display !== 'none' && el.getBoundingClientRect().height > 0; });
+  let level = scroller || document.body;
+  for (let i = 0; level && i < 6; i++) {
+    const main = blocks(level).find((el) => el.getBoundingClientRect().height >= total * 0.8);
+    if (!main) break;
+    level = main;
+  }
+  const seen = level ? blocks(level).map((el) => { const b = el.getBoundingClientRect(); return Math.min(b.bottom, H) - Math.max(b.top, 0); }) : [];
+  const fill = Math.round((Math.max(0, ...seen) / H) * 100) / 100;
+  return { issues: out, texts, leaves: leaves.length, skipped, scrollY: Math.round(pos), docHeight: total, fill, text, canvases: document.querySelectorAll('canvas').length };
 })()`;
 
 // Text made invisible for one picture, so the picture shows the ground behind it. Animations are held meanwhile.
@@ -353,7 +366,7 @@ async function filmView(cdp, url, out, view, mode) {
       else gain = Math.min(6, Math.max(0.3, (r.scrollY - before) / distance));
       if (r.scrollY <= before + 2) break;
       r = await qa();
-      await shot(`s${i}`, { kind: 'settled', step: i, scrollY: r.scrollY });
+      await shot(`s${i}`, { kind: 'settled', step: i, scrollY: r.scrollY, fill: r.fill });
     }
     const frames = (await evaluate('window.__filmFrames || []')).slice(2);
     if (frames.length) { res.frameMs = median(frames); res.longFrames = frames.filter((f) => f > 50).length; res.frameCount = frames.length; }

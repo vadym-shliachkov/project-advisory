@@ -9,8 +9,8 @@ Read the five worked examples again (the path is under "Your material"): each sh
 `directions/<your id>.json`:
 
 - `name`: the direction in two to six words, and `tagline`: one line that says the idea as this direction shows it ("Scientific complexity expressed through geometry, movement and structure").
-- `metaphor`: the rules the idea's metaphor gives your direction: how the page is arranged, how parts join and change, how things move. Not a scene that acts it out.
-- `world`: what the visitor sees: the space, the light, the materials, the forms, the depth. Two to five sentences, so a painter could paint it.
+- `metaphor`: the rules the idea's metaphor gives your direction: how the page is arranged, how parts join and change, how things move.
+- `world`: the place the visitor steps into: the space, the light, the materials, the forms, the depth, at the scale of architecture, and which real photographs sit in it. Two to five sentences, so a painter could paint it. Small things drawn in code (hands, figures, cups, phones, papers) are not part of it.
 - `forms`: the shapes and how they behave, and what each stands for.
 - `imagery`: what images there are and where each comes from, within what can be made well (see the rules at the end).
 - `visuals`: everything on the page that is a picture, one to twelve entries, each `{ what, source }` with `source` one of `type`, `geometry`, `data` or `own`; an `own` picture adds `from`, its path under the project (the check refuses a file that is not there). Nothing else may appear on the page.
@@ -31,6 +31,8 @@ Before anything moves, make the first screen work as a still: it must look like 
 - **A role for each colour**; the accent is used rarely enough to mean something.
 - **One focal point** to a screen. At most one thing pinned besides the menu: no gauges, timelines, status chips or counters competing with the content.
 - **No placeholder** of any kind: no empty boxes, grey bars standing for text, stand-in shapes for pictures.
+
+- **The still already shows the world.** A first screen that is only a headline and buttons on a plain ground is a template, not a still of your direction: the space, light and forms of the world are there before anything moves.
 
 Film it, open the picture with less motion, and fix the still before you add movement. A layout or type fix at this stage is the craft, not a correction to apologise for.
 

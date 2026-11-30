@@ -8,7 +8,7 @@ Now you **choose the ideas the studio builds: the three best scored of those sti
 
 From 1 to 10 each:
 
-- `visual` (25%): how strong a visual **system** follows from it that code can make well: rules of arrangement and movement, carried by type, geometry, data and the business's own pictures. An idea that leads only to words scores low, and so does one that only works as a drawn or modelled scene, however vivid the scene.
+- `visual` (25%): how strong a visual **world** follows from it that code can make well: a place of space, light and movement at the scale of architecture, with rules of arrangement, carried by type, geometry, data and the business's own pictures. An idea that leads only to words scores low, and so does one that only works with small things drawn in code (hands, figures, objects), however vivid.
 - `own` (20%): could only this business say it? Put a rival's name on it: does it still fit?
 - `fresh` (15%): is it new for this trade, or what every site of the trade already says?
 - `clear` (15%): is it understood in one sentence, by a visitor who has never heard of the business?

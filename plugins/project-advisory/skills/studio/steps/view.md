@@ -15,7 +15,7 @@ For each sketch: **look at every picture of its film first**, before you read it
 
 - `design`: the first ten seconds, composition, the world, type, colour, the quality of the motion.
 - `usability`: finding what one came for, the phone, less motion, anything broken in the film.
-- `creativity`: the core idea carried somewhere no site of this kind has gone; every choice the idea's.
+- `creativity`: would you remember it tomorrow? The core idea carried somewhere no site of this kind has gone; every choice the idea's. A stock layout scores 4 or less, however tidy.
 - `content`: does it say what this business is, in its words, truly, and does the first screen say plainly what it does?
 - `finish`: how professionally it is made, apart from the idea. Look for crude or childish drawing, placeholders (empty boxes, grey bars standing for text), controls and widgets competing with the content, crowded or uneven type and spacing, tiny text. **If your words name such a fault, the score shows it**: a sketch with crude drawing or a placeholder scores 4 or less here, however creative.
 - `fit`: would the person who decides to buy take it seriously, and show it to a colleague as the company they are about to trust? A story-book, game or theatre register scores low unless the business sells one.

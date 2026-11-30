@@ -20,7 +20,7 @@ You are not shown other seats' ideas, and not shown other sites (only patterns, 
 - **Not a tagline.** "Your partner in digital transformation" chooses nothing: no world follows from it.
 - **Not a description of the services.** "We build AI and software" is what the business does, not an idea about it.
 - **Not a rule about type, colour or layout.** Those come later and are refused here.
-- **Not a stage set.** An idea that needs its props drawn (a lighthouse with its lamp, a kitchen with its pans, a garden with its tools) is a scene about the business, not the idea of its site.
+- **A place, not a prop show.** An idea that needs small things drawn (a keeper's hands on the lamp, pans on a stove, tools on a bench) reads as a children's book. An idea that is a place (a beam sweeping a dark sea, the pass of a kitchen at service, a garden's light through the day) can be built as space, light and movement, and that is what a visitor remembers.
 - **Not a picture of the small print.** An idea about what the business can or cannot prove (status lines, caveats) is compliance. The words of the site will be true; the idea can be as big as the business.
 - **Not a rival's.** If a competitor could say the same belief, cross it out.
 
@@ -28,9 +28,9 @@ You are not shown other seats' ideas, and not shown other sites (only patterns, 
 
 1. Read every study, above all what the business has, its world, what customers say and feel, and what the web can newly do. Read the frame and what the person said.
 2. **Answer your framings with your cards.** For each framing, apply each card to the business, and write for yourself one sentence: "This business is really …, because …". Then read the provocations and mine each. At least twelve sentences, quickly, without judging. Absurd is allowed.
-3. Keep the ones whose metaphor gives **visible rules**: of arrangement, of joining and changing, of movement. Drop the ones that only say something, and the ones that only work as a drawn scene.
+3. Keep the ones whose metaphor gives **visible rules**: of arrangement, of joining and changing, of movement. Drop the ones that only say something, and the ones that only work with small things drawn.
 4. For each, find the three pillars and say what a visitor would feel.
-5. Say in one or two sentences what it **could** look like (`see`), as the rules it would give the page, only to prove a visual system follows from it: "everything scattered on arrival is drawn into one order as the visitor moves down". No colours, faces or sizes, and no scene.
+5. Say in one or two sentences what it **could** look like (`see`), as the rules it would give the page, only to prove a visual system follows from it: "everything scattered on arrival is drawn into one order as the visitor moves down". No colours, faces or sizes, and no props.
 6. **Only now, search.** For each idea left, look for the nearest thing that exists: in this trade, elsewhere, outside the web. What this trade already says, cross out. What exists elsewhere may stay when your reason is your own: say how it differs.
 7. Send the two furthest from each other.
 

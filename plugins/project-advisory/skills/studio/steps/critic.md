@@ -14,7 +14,7 @@ Every idea claims to be **a belief about this business**, **its own**, **new**, 
 |---|---|
 | `slogan` | Is it a tagline or a description of the services, not an idea? Does anything follow from it that a visitor would see and feel? |
 | `cannot-see` | Does the metaphor give visible rules of arrangement and movement, or only words? Could two designers grow it into two different systems, or into nothing? |
-| `staged` | Does it only work as a drawn scene with props (a room, a machine, a person, everyday objects)? Would it read as a children's book, a game or a theatre set to the people who decide? Say which rule of layout or movement could carry it instead; with none, it falls. |
+| `staged` | Does it only work with small things drawn in code (a person, hands, everyday objects, a machine)? Would it read as a children's book, a game or a theatre set to the people who decide? Say how its place could be built from space, light, real photographs and movement instead; with no way, it falls. |
 | `not-this-business` | The swap test: put a rival's name on it. Does the belief still fit? |
 | `not-new` | Is it what sites of this trade, or the honoured sites, already say and show, despite the seat's prior-art search? |
 | `copy` | Is it another site's idea? Look with your eyes (the `look` and `probe` commands on the nearest site); name the site by its address and say how close. The same principle with another reason is not a copy. |

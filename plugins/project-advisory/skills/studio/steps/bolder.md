@@ -5,7 +5,7 @@ Every core idea is now on the table (a belief, three pillars, a metaphor, a feel
 Read the five worked examples first (the path is under "Your material"): the strongest ideas there are sharp beliefs with a metaphor you can see.
 
 - **Sharpen the belief.** Say it so a rival could not: what is true of this business that is not true of the others?
-- **Make the metaphor work harder.** The proposer named something that stands for the idea. Say more exactly what rules it gives the page: how things are arranged, what joins what, what changes, how it moves and what it becomes. Where the idea leans on a drawn scene or props, turn them into those rules.
+- **Make the metaphor work harder.** The proposer named something that stands for the idea. Say more exactly what rules it gives the page: how things are arranged, what joins what, what changes, how it moves and what it becomes. Where the idea leans on small drawn props, turn them into space, light and those rules.
 - **Follow the idea to the end.** What does it choose for the smallest moments of a visit: arriving, the first scroll, getting in touch, the tenth visit?
 - **Make it more this business's.** What in the studies (the material, what customers say) belongs in it and was not used?
 - **Make it more felt.** Where could the feeling be stronger, the surprise larger?

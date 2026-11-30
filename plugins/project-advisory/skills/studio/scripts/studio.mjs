@@ -65,7 +65,7 @@ export const STUDY = {
 // How a site is weighed: what an awards jury looks at (design, usability, creativity, content), how professionally it is
 // made (finish) and whether the people who decide to buy would trust it (fit), and how much the person's goal adds when
 // one was given. Every sketch and the built page are scored on these, from 1 to 10.
-export const JURY = { design: 0.25, finish: 0.2, fit: 0.2, usability: 0.15, creativity: 0.1, content: 0.1 };
+export const JURY = { design: 0.2, finish: 0.2, fit: 0.15, usability: 0.15, creativity: 0.2, content: 0.1 };
 // A sketch that looks amateur is not picked while another of the same idea does not.
 export const FINISH_FLOOR = 6;
 const GOAL_WEIGHT = 0.25;
@@ -102,35 +102,52 @@ export function visualErrors(list, at, root = null) {
   return e;
 }
 
-// What a finish reviewer finds. The first three make a page look amateur, whatever its score: it does not pass with one.
-export const FAULTS = ['placeholder', 'crude-drawing', 'clutter', 'type', 'spacing', 'empty', 'imagery', 'contrast', 'motion'];
-export const HARD_FAULTS = FAULTS.slice(0, 3);
+// What a finish reviewer finds. The first four fail a page whatever its score: three make it look amateur, and a
+// template makes it forgettable, which fails it as surely.
+export const FAULTS = ['placeholder', 'crude-drawing', 'clutter', 'template', 'type', 'spacing', 'empty', 'imagery', 'contrast', 'motion'];
+export const HARD_FAULTS = FAULTS.slice(0, 4);
 const TRUST_FLOOR = 7;
 // Whether a page passes the finish check, worked out here rather than declared by the reviewer. `key` says which of the
 // unmarked pictures of the line-up are ours. The honoured pictures are first screens, so our first screen is held to
-// them within a point; our screens further down, which a site rarely polishes as much as its opening, within two.
+// them within a point; our screens further down, which a site rarely polishes as much as its opening, within two. The
+// same holds for how memorable the screens are as for how well they are made: a dull page fails like a crude one.
 const mean = (xs) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
-export function finishGate(finish, key) {
-  const scored = (finish?.lineup ?? []).filter((x) => !x.unusable && Number.isFinite(x.finish));
+const median = (xs) => {
+  const v = [...xs].sort((a, b) => a - b);
+  const mid = Math.floor(v.length / 2);
+  return v.length ? (v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2) : null;
+};
+function standing(lineup, key, measure) {
+  const scored = lineup.filter((x) => !x.unusable && Number.isFinite(x[measure]));
   const isFirst = (x) => /^desktop-t\d/.test(key?.[x.picture]?.from ?? '');
   const mine = scored.filter((x) => key?.[x.picture]?.ours);
-  const theirs = scored.filter((x) => key?.[x.picture] && !key[x.picture].ours).map((x) => x.finish).sort((a, b) => a - b);
-  const ours = mean(mine.map((x) => x.finish));
-  const first = mean(mine.filter(isFirst).map((x) => x.finish));
-  const further = mean(mine.filter((x) => !isFirst(x)).map((x) => x.finish));
-  const mid = Math.floor(theirs.length / 2);
-  const references = theirs.length ? (theirs.length % 2 ? theirs[mid] : (theirs[mid - 1] + theirs[mid]) / 2) : null;
+  const theirs = scored.filter((x) => key?.[x.picture] && !key[x.picture].ours).map((x) => x[measure]);
+  return {
+    ours: mean(mine.map((x) => x[measure])),
+    first: mean(mine.filter(isFirst).map((x) => x[measure])),
+    further: mean(mine.filter((x) => !isFirst(x)).map((x) => x[measure])),
+    references: median(theirs),
+    comparedWith: theirs.length,
+  };
+}
+export function finishGate(finish, key) {
+  const lineup = finish?.lineup ?? [];
+  const made = standing(lineup, key, 'finish');
+  const memorable = standing(lineup, key, 'memorable');
   const reasons = [];
   for (const f of finish?.faults ?? []) if (HARD_FAULTS.includes(f.kind)) reasons.push(`${f.kind} (${one(f.where)}): ${one(f.what)}`);
-  if (ours === null) reasons.push('None of the page\'s own screens was scored in the line-up.');
-  else if (theirs.length >= 3) {
-    if (first !== null && first < references - 1) reasons.push(`The first screen scored ${first} in the line-up, more than a point under the honoured sites' first screens beside it (${references}).`);
-    if (further !== null && further < references - 2) reasons.push(`The screens further down scored ${further} in the line-up, more than two points under the honoured sites' first screens (${references}).`);
-  // With too few honoured screens to compare with, the page is held to a score of its own.
-  } else if (ours < 7) reasons.push(`Finish ${ours}, under 7 (too few honoured screens could be compared).`);
+  if (made.ours === null) reasons.push('None of the page\'s own screens was scored in the line-up.');
+  for (const [m, word] of [[made, 'for how well it is made'], [memorable, 'for how memorable it is']]) {
+    if (m.ours === null) continue;
+    if (m.comparedWith >= 3) {
+      if (m.first !== null && m.first < m.references - 1) reasons.push(`The first screen scored ${m.first} ${word}, more than a point under the honoured sites' first screens beside it (${m.references}).`);
+      if (m.further !== null && m.further < m.references - 2) reasons.push(`The screens further down scored ${m.further} ${word}, more than two points under the honoured sites' first screens (${m.references}).`);
+    // With too few honoured screens to compare with, the page is held to a score of its own.
+    } else if (m.ours < 7) reasons.push(`The page's screens scored ${m.ours} ${word}, under 7 (too few honoured screens could be compared).`);
+  }
   if (!(finish?.audience?.trust >= TRUST_FLOOR)) reasons.push(`A buyer's trust ${finish?.audience?.trust ?? 'not scored'}, under ${TRUST_FLOOR}: ${one(finish?.audience?.why)}`);
   if (finish?.audience?.plain !== true) reasons.push('The first screen does not say plainly what the business does.');
-  return { pass: !reasons.length, checked: true, ours, first, further, references, comparedWith: theirs.length, reasons };
+  return { pass: !reasons.length, checked: true, ...made, memorable, reasons };
 }
 
 // The still page the builder settles before anything moves: the type sizes, the grid, the spacing steps and what each
@@ -647,6 +664,7 @@ export function check(root, dir, s, role) {
     lineup.forEach((x, i) => {
       if (!pictures.includes(String(x.picture))) e.push(`lineup[${i}].picture: one of ${pictures.join(', ')}`);
       if (x.unusable !== true && !(Number.isFinite(x.finish) && x.finish >= 1 && x.finish <= 10)) e.push(`lineup[${i}].finish: 1 to 10, or "unusable": true for a loading or error screen`);
+      if (x.unusable !== true && !(Number.isFinite(x.memorable) && x.memorable >= 1 && x.memorable <= 10)) e.push(`lineup[${i}].memorable: 1 to 10, whether you would remember this screen tomorrow and could tell it from any other firm's`);
       len(x.why, 10, 400, `lineup[${i}].why`, e);
     });
     if (!Array.isArray(data.faults) || data.faults.length > 20) e.push('faults: a list (empty when there are none), at most 20, each { kind, where, what }');
@@ -767,7 +785,7 @@ function brief(root, dir, s, role) {
         out.push(`- **Revision ${b.revisions} of at most ${MAX_REVISIONS}. What the stranger saw, and what to change**: ${path.join(cd, 'look.json')}. Revise the pages you made: change what the look asks, within the concept.`);
         if (b.finish && !b.finish.pass) {
           const mine = Object.entries(s.lineups?.[key] ?? {}).filter(([, v]) => v.ours).map(([n, v]) => `picture ${n} is your ${v.from}`);
-          out.push(`- **The page did not pass the finish check**, and is reported to the person as not ready until it does. A reviewer who knows nothing of the concept wrote ${path.join(cd, 'finish.json')} (${mine.join('; ')}). Fix each of these first, by removing or replacing what is amateur rather than decorating it:`, ...b.finish.reasons.map((x) => `  - ${x}`));
+          out.push(`- **The page did not pass the finish check**, and is reported to the person as not ready until it does. A reviewer who knows nothing of the concept wrote ${path.join(cd, 'finish.json')} (${mine.join('; ')}). Fix each of these first. Redraw what is amateur as something code makes well (large clean forms, light, depth, real photographs), within the concept's world; never fix a fault by taking the world away, for a page left plainer than it was fails as surely as a crude one:`, ...b.finish.reasons.map((x) => `  - ${x}`));
           const lesser = (readJson(path.join(cd, 'finish.json'))?.faults ?? []).filter((f) => !HARD_FAULTS.includes(f.kind));
           if (lesser.length) out.push('- **The other faults the reviewer listed**, to fix in the same pass:', ...lesser.map((f) => `  - ${f.kind} (${one(f.where)}): ${one(f.what)}`));
         }
@@ -829,6 +847,8 @@ function lookAt(dir, url) {
 
 // ---- The unmarked line-up the finish reviewer scores ----
 
+// How much of the window one section must fill for a frame to show a screen a visitor stops on.
+const WHOLE_SCREEN = 0.75;
 // A saved first screen smaller than this is a flat colour: a loading screen, a blank or a cookie wall, not a design.
 const BLANK_BYTES = 50_000;
 // The honoured screens a finish reviewer marked as loading or error screens, kept next to them so no later line-up,
@@ -856,7 +876,12 @@ export function makeLineup(dir, s, k, root) {
   const num = (f) => Number(f.match(/(\d+)\.jpg$/)?.[1] ?? 0);
   const of = (re) => frames.filter((f) => re.test(f)).sort((a, b) => num(a) - num(b));
   const first = of(/^desktop-t\d+\.jpg$/).slice(-1);
-  const down = of(/^desktop-s\d+\.jpg$/);
+  // Further down, only frames where one section fills most of the window: a frame caught at the seam between two
+  // sections is a moment no visitor stops on. A film that did not measure it, or a page with no such frame, uses all.
+  const fills = Object.fromEntries((readJson(path.join(film, 'film.json'))?.views?.desktop?.frames ?? []).map((f) => [f.file, f.fill]));
+  const settled = of(/^desktop-s\d+\.jpg$/);
+  const whole = settled.filter((f) => !(fills[f] < WHOLE_SCREEN));
+  const down = whole.length >= 2 ? whole : settled;
   const mine = [...first, ...new Set([down[Math.floor(down.length / 3)], down[Math.floor((2 * down.length) / 3)]].filter(Boolean))];
   const awards = s.study.kinds.awards?.files?.[0] ? path.resolve(root, s.study.kinds.awards.files[0]) : null;
   const named = awards && fs.existsSync(awards) ? [...new Set(fs.readFileSync(awards, 'utf8').match(/[a-z0-9-]+-desktop\.png/gi) ?? [])] : [];
