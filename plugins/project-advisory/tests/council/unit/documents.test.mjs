@@ -458,7 +458,8 @@ test('the decision brief and the session pages show every idea, each analysed, a
   assert.ok(moved.documents.brief.html.endsWith('brief.html'));
 
   const brief = fs.readFileSync(path.join(d.dir, 'brief.html'), 'utf8');
-  for (const part of ['Council · Decision brief', 'class="decision-brief"', 'The ideas that survived', 'none ranked above another', '<dt>If it works</dt>', 'More enquiries from product companies', '<dt>Drop it if</dt>', '<dt>Needs from you</dt>', 'Bold ideas the council could not prove', '<dt>Its strongest point</dt>', 'Buyers in this trade do ask for proof', 'Where the rest is', 'site/index.html']) assert.ok(brief.includes(part), part);
+  for (const part of ['Council · Decision brief', 'class="decision-brief"', 'The ideas that survived', 'None is ranked above another', 'What it could give you', 'More enquiries from product companies', 'Bold ideas the council could not prove', 'suggestions.pdf', 'site/index.html']) assert.ok(brief.includes(part), part);
+  for (const part of ['<dt>Drop it if</dt>', '<dt>Needs from you</dt>', '<dt>Its strongest point</dt>', 'Where to start']) assert.ok(!brief.includes(part), `the brief is a short report, without ${part}`);
   assert.ok(!brief.includes('Your answer'), 'the brief is read, not filled in');
   for (const idea of d.model().ideas) assert.ok(brief.includes(idea.title.replace(/&/g, '&amp;')) || brief.includes(idea.originalTitle), `every idea is in the brief: ${idea.id}`);
 

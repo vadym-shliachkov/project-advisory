@@ -346,6 +346,15 @@ body.decision-brief { page: brief; }
 .decide.b-facts { margin: 0; padding: var(--sp-1) var(--sp-3); }
 .decide.b-facts > div { grid-template-columns: 28mm 1fr; padding: var(--sp-1) 0; }
 .b-more ul { padding-left: 14pt; }
+/* The printed brief: a short report, each idea a few lines that stay whole. */
+.r-list { list-style: none; padding: 0; margin: 0; max-width: 178mm; }
+.r-idea { margin: 0 0 var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); break-inside: avoid; }
+.r-what { margin: 0 0 var(--sp-1); color: var(--ink); max-width: var(--prose); }
+.r-gain { margin: 0; max-width: var(--prose); }
+.r-label { display: block; font-size: var(--t-xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+.r-bets li { margin: 0 0 var(--sp-2); break-inside: avoid; max-width: var(--prose); }
+.r-rest p, .r-more { max-width: var(--prose); }
+.r-more { margin-top: var(--sp-6); color: var(--muted); }
 
 /* In the bets a bet runs on after the one before; its last line stays with it. */
 .bets-doc .idea + .idea { break-before: auto; margin-top: var(--sp-7); padding-top: var(--sp-5); border-top: 1px solid var(--line); }

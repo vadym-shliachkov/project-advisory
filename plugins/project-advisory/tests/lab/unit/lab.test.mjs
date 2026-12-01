@@ -388,7 +388,7 @@ test('the inventions are written, sketched and printed with the minutes of the S
   for (const part of ['Minutes of the Society', 'The question before the Society', 'The night in brief', 'The Society adjourns', 'Mr Lemuel Hatchwell', 'Invention lab · The discussion']) assert.ok(minutesHtml.includes(part), part);
   assert.ok(!minutesHtml.includes('Minutes of the library'));
   const brief = fs.readFileSync(path.join(dir, 'brief.html'), 'utf8');
-  for (const part of ['Invention lab · Decision brief', 'The inventions that survived', 'Smallest prototype', 'inventions.pdf', 'discussion.pdf']) assert.ok(brief.includes(part), part);
+  for (const part of ['Invention lab · Decision brief', 'The inventions that survived', 'What it could give you', 'inventions.pdf', 'discussion.pdf']) assert.ok(brief.includes(part), part);
   const page = fs.readFileSync(path.join(dir, 'site', 'ideas', `${survivors[0].id}.html`), 'utf8');
   assert.ok(page.includes('How you would live it') && page.includes('<svg') && page.includes('Attack: it exists already'));
   assert.ok(fs.readFileSync(path.join(dir, 'site', 'method.html'), 'utf8').includes('What the lab understood'));

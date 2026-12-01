@@ -2,11 +2,10 @@ import { esc, rich, readerText, page, countChips, tag, stamp } from './html.mjs'
 import { labelOf as kindLabel } from './paths.mjs';
 
 // ---- The decision brief ----
-// For whoever decides, with minutes to spare: every idea the council looked at, each in a few lines, and nothing
-// ranked. The survivors carry what to decide on (the first step, what to expect, what it is worth if it works, when to
-// drop it, what it needs from you); the bold ideas that fell say what would make them worth trying; every killed idea
-// says what it was and why it fell. The full case for each idea is in the suggestions and on the idea's own page.
-// The same sections are the first page of the session's site.
+// Two forms. Printed (brief.pdf), it is a short report of ideas for someone who decides many things a day: each
+// survivor as what it is and what it could give, the bold ideas in a sentence, the rest named in one line. On the
+// session's site, its first page keeps the decision rows (first step, what to expect, when to drop it, what it needs
+// from you) and an analysis of every killed idea, each linked to the idea's own page.
 
 const row = (label, html) => (html ? `<div><dt>${esc(label)}</dt><dd>${html}</dd></div>` : '');
 const list = (items) => (items?.length ? `<ul>${items.map((x) => `<li>${rich(x)}</li>`).join('')}</ul>` : '');
@@ -116,15 +115,67 @@ ${head(idea)}
   return [glance, survivors, bets, open, graves, asks, more].filter(Boolean).join('\n');
 }
 
+// ---- The brief as printed: a short report of ideas ----
+// For someone who makes many decisions a day and will not read twenty pages: each idea that survived as its title,
+// one sentence on what it is and what it could give the business if it works. The bold ideas that could not be proven
+// get a sentence each; everything else the council turned down is named in one line. The case for each idea, how to
+// test it and why the others fell are in the main document and on the session's pages.
+export function shortBriefSections({ model, suggestions }) {
+  const plain = namer(model);
+  const unit = unitOf(model);
+  const written = new Map((suggestions.survivors ?? []).map((s) => [s.idea, s]));
+  const betText = new Map((suggestions.bets ?? []).map((b) => [b.idea, b]));
+  const mainFile = { venture: 'bets.pdf', lab: 'inventions.pdf' }[model.session.kind] ?? 'suggestions.pdf';
+
+  const glance = `<section class="glance b-glance">
+<p class="eyebrow">The goal</p>
+<p class="goal">${esc(model.session.goal)}</p>
+<p class="verdict">${rich(suggestions.summary)}</p>
+${countChips(model)}
+</section>`;
+
+  const n = model.survivors.length;
+  const heading = { venture: 'The bets worth a first step', lab: 'The inventions that survived' }[model.session.kind] ?? 'The ideas that survived';
+  const survivors = `<section class="b-part"><h2>${heading}</h2>
+${n ? `<p class="lead">What each ${unit} is and what it could give you if it works. None is ranked above another; each is a test to run, not a result.</p>
+<ol class="r-list">
+${model.survivors.map((idea, i) => {
+    const s = written.get(idea.id) ?? {};
+    const gain = s.upside ?? s.expected;
+    return `<li class="r-idea" id="b-${esc(idea.id)}">
+<p class="b-head"><span class="b-no">${i + 1}</span><span class="b-title"><b>${esc(plain(idea.title))}</b> ${stamp(idea.verdict)}</span></p>
+${s.sentence ? `<p class="r-what">${rich(s.sentence)}</p>` : ''}
+${gain ? `<p class="r-gain"><span class="r-label">What it could give you</span> ${rich(gain)}</p>` : ''}
+</li>`;
+  }).join('\n')}
+</ol>` : `<p class="lead">No ${unit} survived this session.</p>`}
+</section>`;
+
+  const lab = Boolean(model.session.kind) && model.session.kind !== 'council';
+  const betsList = model.bets ?? [];
+  const bets = betsList.length ? `<section class="b-part"><h2>${lab ? `Bets the ${labelOf(model).toLowerCase()} could not prove` : 'Bold ideas the council could not prove'}</h2>
+<p class="lead">Each reaches beyond what the business does today and could not be proven from where it stands.</p>
+<ul class="r-list r-bets">
+${betsList.map((idea) => {
+    const b = betText.get(idea.id);
+    return `<li><b>${esc(plain(idea.title))}</b>${b ? `: ${rich(b.sentence)}` : ''}</li>`;
+  }).join('\n')}
+</ul>
+</section>` : '';
+
+  const rest = [...model.undecided, ...model.killed].filter((i) => !betsList.includes(i));
+  const others = rest.length ? `<section class="b-part r-rest"><h2>Also looked at</h2>
+<p>${rest.length === 1 ? `One other ${unit} was` : `${rest.length} other ${unit}s were`} turned down or left open: ${rest.map((idea) => `<span class="r-other">${esc(plain(idea.title))}</span>`).join('; ')}. Why each fell is in <b>${mainFile}</b>.</p>
+</section>` : '';
+
+  const questions = suggestions.questions ?? [];
+  const asks = questions.length ? `<section class="b-part" id="questions"><h2>Questions only you can answer</h2>
+<ol class="questions">${questions.map((q) => `<li>${rich(q.text)}</li>`).join('')}</ol></section>` : '';
+
+  const more = `<p class="r-more">The full case for each ${unit} (why it should work, how to test it, what it needs from you) is in <b>${mainFile}</b>${model.session.kind === 'venture' ? '' : ', the debate in <b>discussion.pdf</b>'}, and all of it as linked pages in <b>site/index.html</b>.</p>`;
+  return [glance, survivors, bets, others, asks, more].filter(Boolean).join('\n');
+}
+
 export function buildBriefHtml({ model, suggestions }) {
-  const more = `<section class="b-part b-more"><h2>Where the rest is</h2>
-<p class="lead">In the session folder, beside this brief:</p>
-<ul>
-${{
-    venture: '<li><b>bets.pdf</b>: each bet in full: the press release from the day it worked, what would have to be true, the first step; the frame and the provocation wall.</li>',
-    lab: '<li><b>inventions.pdf</b>: each invention in full, with a sketch of what it could look like: how you would live it, why it is new, what it grows from, the smallest prototype, what it survived; what the lab understood about the thing, the frame and the provocation wall.</li>\n<li><b>discussion.pdf</b>: the debate, invention by invention, as the minutes of a society of inventors.</li>',
-  }[model.session.kind] ?? '<li><b>suggestions.pdf</b>: the full case for each idea that survived: why it should work, how to test it, what it survived.</li>\n<li><b>discussion.pdf</b>: the debate, idea by idea.</li>'}
-<li><b>site/index.html</b>: all of it as linked pages, one page per idea, with its argument and the evidence it rests on.</li>
-</ul></section>`;
-  return page({ title: `${labelOf(model)} · Decision brief`, kind: 'decision-brief', model, body: briefSections({ model, suggestions, more }) });
+  return page({ title: `${labelOf(model)} · Decision brief`, kind: 'decision-brief', model, body: shortBriefSections({ model, suggestions }) });
 }
