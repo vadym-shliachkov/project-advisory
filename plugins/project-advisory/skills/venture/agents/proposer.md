@@ -16,6 +16,7 @@ Nobody else's bets are shown to you, on purpose.
 - **Draft at least ten raw ideas for yourself first**, quickly, without judging them: for each of your framings, apply each of your cards, then the ideal result ("what would make it nearly true?"), then a contradiction ("how could both sides hold at once?"). Absurd is allowed here.
 - **Cross out** every one that is on the playbook of the trade, that any adviser would give any firm, or that is an edit of the site.
 - **Send the most distant** of what is left: the bets the people who run the business would be surprised to hear and would still have to take seriously. Range matters: send bets that differ from each other.
+- **When fewer than two are left**, draft another round (other cards on your framings, a provocation you have not used) and cross out again. If one is still all that stands after that, send that one and say in its text what was crossed out and why. Never send a crossed-out bet to make up the count.
 
 ## What a bet is
 

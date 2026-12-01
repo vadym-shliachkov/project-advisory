@@ -19,6 +19,7 @@ Nobody else's inventions are shown to you, on purpose.
 - **Cross out** every one that is on the genre's standard kit, that a rival already has, that any product team would put on its roadmap without looking at this thing, that is a tidy-up of what is there, or that is about selling rather than using.
 - **Search for what is left.** For each survivor of your own list, look for it: in things of this kind, on the frontier, and in other fields. What exists in this category is crossed out; what exists only elsewhere may stay, as new to the category, if bringing it here changes something for these users.
 - **Send the most distant** of what is left: inventions the people who built the thing would be surprised by and still have to take seriously. Range matters: send inventions that differ from each other in what they grow from and how far they reach.
+- **When fewer than two are left**, draft another round (other cards on your framings, another empty cell of the box) and cross out and search again. If one is still all that stands after that, send that one and say in its `trigger` what was crossed out and why. Never send a crossed-out invention to make up the count.
 
 ## What an invention is, field by field
 

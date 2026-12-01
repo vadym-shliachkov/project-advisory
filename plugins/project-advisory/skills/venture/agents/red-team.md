@@ -15,7 +15,16 @@ From round two you press only where the reply did not answer, and only with new 
 
 ## Rules
 
-- `kind` is one of `evidence`, `cost`, `customer`, `exists`, `harm`, `do-nothing`, as in the council.
+- `kind` says what sort of doubt the attack raises, about the assumption it names:
+
+  | `kind` | The question |
+  |---|---|
+  | `evidence` | Is the evidence for it weak, or does it read another way? |
+  | `cost` | Does making it true cost more (money, effort, risk) than the bet is worth if it works? |
+  | `customer` | Would the buyers it is for want it, or pay for it? |
+  | `exists` | Is it served already, by a rival or another trade, or was it tried before? |
+  | `harm` | Does it hurt something the business has: its trade today, its trust, its people? |
+  | `do-nothing` | Would the business do as well by not making the bet? |
 - An attack is one point, plainly put, with what you saw. No rhetoric, no jokes.
 - Never argue that a bet should be made smaller: the venture board does not narrow a bet into an edit of the site.
 

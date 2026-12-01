@@ -68,7 +68,7 @@ A rendered document is not finished until someone who did not build it has looke
 1. The run is `--run` if given, otherwise `PH latest --root "<ROOT>"`.
 2. `PH selected --root "<ROOT>" --run <run>` returns the ticked findings.
 3. Read `<SKILL_DIR>/agents/backlog.md` and `<SKILL_DIR>/agents/_no-contact.md`. Start one subagent (on Claude Code, `subagent_type` `project-advisory:writer`, or `general-purpose` when that type is not available) whose task is the content of both files followed by the JSON from step 2, or do it yourself if subagents are not available.
-4. Save the returned JSON to `<ROOT>/.project-health/runs/<run>/backlog.json`, then run `PH backlog-render --root "<ROOT>" --run <run>`. On errors, send them back once and retry. Give the user the `backlog.md` path.
+4. Save the returned JSON to `<ROOT>/.project-health/runs/<run>/backlog.json`, then run `PH backlog-render --root "<ROOT>" --run <run>`. On errors, send them back once and retry. If the retry still fails, stop: tell the user the backlog was not made, with the errors in plain words, and that the report and checklist stand without it. Otherwise give the user the `backlog.md` path.
 
 ## Rules for you, the orchestrator
 
